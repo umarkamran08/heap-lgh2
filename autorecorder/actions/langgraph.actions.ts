@@ -1,0 +1,284 @@
+import { type Locator, type Page } from 'playwright';
+import { type ActionContext, type PageActionHandler, type PageRecordConfig } from '../core/types';
+import { runStandardAction, sendPrompt, waitForAgentResponseCompletion } from '../core/actions';
+import { humanGlide, idleNudge, sleep } from '../core/overlays/cursor';
+import { closeNotepad, openNotepad, typeInNotepad } from '../core/overlays/notepad';
+import { clickTaskbarApp, ensureOverlays, waitForHydration } from '../core/overlays/taskbar';
+import { glideTo } from './glide-click';
+
+/** Plain-words explanation typed into Notepad at the end of each finding clip (REPOS.md Rule 6). */
+export const FINDING_NOTES: Record<string, string> = {
+  quickstart: [
+    'FINDING - Vue + LangGraph quickstart (FINDINGS.md #1, #2)',
+    '',
+    '1. The live page shows the LangGraph landing page with Next.js code',
+    '   ("in the React frontend"), not Vue steps. Its demo iframe is a 404.',
+    '2. The Vue steps (only in the .md export) register OpenAI BuiltInAgent.',
+    '   This chat never touches a LangGraph graph.',
+    '',
+    'Harness check: server.langgraph.ts (LangGraphAgent -> sample_agent) works.',
+  ].join('\n'),
+  'frontend-tools': [
+    'FINDING - Frontend Tools (FINDINGS.md #3, #4)',
+    '',
+    'App.vue uses runtime-url="/api/copilotkit", but the quickstart runtime',
+    'is a separate server. Vite answers 404: "Runtime info request failed".',
+    'The chat sends nothing and the filter stays "all".',
+    '',
+    'With an absolute URL it works on BuiltInAgent, but a LangGraph graph',
+    'must bind copilotkit actions - the page shows no agent code at all.',
+  ].join('\n'),
+  'agentic-chat-ui': [
+    'FINDING - Chat Components (FINDINGS.md #5)',
+    '',
+    'The Vue page publishes React/Next code: page.tsx with <CopilotKit>,',
+    'which @copilotkit/vue does not export, and agent="agentic_chat",',
+    'which no step registers.',
+    'suggestions.ts calls useConfigureSuggestions without an import:',
+    'ReferenceError, the page renders blank.',
+    'The "live agentic-chat cell" iframe is a 404.',
+  ].join('\n'),
+  subagents: [
+    'FINDING - Sub-Agents (FINDINGS.md #7, #8)',
+    '',
+    'The agent file stops at "const tools = createSubAgentTools();".',
+    'No supervisor node, no compile(), no exported graph to register.',
+    '"Rendering a live delegation log" has no code: no Vue frontend at all.',
+    'Sub-agents use temperature: 0 with gpt-5-mini (OpenAI rejects it).',
+    'The callout says merge by id; the code appends blindly.',
+    '',
+    'Nothing on this page can be run, so the route is a placeholder.',
+  ].join('\n'),
+  webmcp: [
+    'FINDING - WebMCP (FINDINGS.md #6, #13)',
+    '',
+    'The handler calls searchOrders(status), which is never defined.',
+    'The agent calls the tool, the handler throws, and the chat just stops:',
+    'no reply, no error, nothing in the console.',
+    'OrderSearch.vue also has no <template> (Vue warning).',
+    '',
+    'document.modelContext is unavailable here, so WebMCP itself was not testable.',
+  ].join('\n'),
+};
+
+export interface DocEvidence {
+  /** Text inside the element to point at (matched against pre/code/p/li/h2/h3). */
+  text: string;
+  caption: string;
+}
+
+/** Captions are log-only (no on-page overlay). Texts checked against the RENDERED pages (doc-snapshot/rendered/*.txt), not the .md. */
+export const FINDING_EVIDENCE: Record<string, DocEvidence[]> = {
+  quickstart: [
+    { text: 'LangGraph and CopilotKit running together, in the React frontend.', caption: 'The "Vue quickstart" URL shows the LangGraph landing page - React, not Vue' },
+    { text: 'export const POST = handler;', caption: 'The only code is a Next.js route. The Vue steps (BuiltInAgent) exist only in the .md' },
+  ],
+  'frontend-tools': [
+    { text: '<CopilotKitProvider runtime-url="/api/copilotkit">', caption: 'Relative URL: Vite has no /api/copilotkit, the quickstart runtime is a separate server (404)' },
+    { text: 'Your agent discovers the name, description, and parameter schema', caption: 'No LangGraph agent code: the quickstart graph never binds frontend tools' },
+  ],
+  'agentic-chat-ui': [
+    { text: '<CopilotKit runtimeUrl="/api/copilotkit" agent="agentic_chat">', caption: 'React/Next page.tsx on the Vue page: <CopilotKit> and agentic_chat do not exist in Vue' },
+    { text: 'useConfigureSuggestions({', caption: 'Never imported: ReferenceError, blank page' },
+  ],
+  subagents: [
+    { text: 'const tools = createSubAgentTools();', caption: 'The agent file ends here: no graph is built or exported' },
+    { text: 'On the frontend, the delegation log is a reactive render of the', caption: 'No frontend code follows - nothing for Vue' },
+    { text: 'Give every delegation a stable', caption: 'Says merge by id, but the published reducer appends blindly' },
+  ],
+  webmcp: [
+    { text: 'useFrontendTool({', caption: 'searchOrders(status) is never defined: the tool call fails silently' },
+  ],
+};
+
+async function findEvidence(page: Page, text: string) {
+  for (const sel of ['pre', 'code', 'p', 'li', 'h2', 'h3']) {
+    const loc = page.locator(sel, { hasText: text }).last();
+    if ((await loc.count()) > 0 && (await loc.isVisible().catch(() => false))) return loc;
+  }
+  const any = page.getByText(text, { exact: false }).first();
+  if ((await any.count()) > 0 && (await any.isVisible().catch(() => false))) return any;
+  return null;
+}
+
+/** Go back to the doc page and point at each defect, one by one. */
+export async function showDocEvidence(page: Page, config: PageRecordConfig): Promise<void> {
+  const items = FINDING_EVIDENCE[config.id];
+  if (!items?.length) return;
+  console.log(`   🔎 Showing the finding on the doc page (${items.length} spot(s))...`);
+  await clickTaskbarApp(page, 'chrome').catch(() => {});
+  // The demo's verdict is settled before this point. docs.copilotkit.ai can throw its own React
+  // hydration error (#418), and the take's error collectors would blame the app for it, so they
+  // are detached before the doc revisit (Antigravity FINDINGS.md #48).
+  page.removeAllListeners('pageerror');
+  page.removeAllListeners('console');
+  await page.goto(config.docUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await ensureOverlays(page, 'chrome');
+  await waitForHydration(page, 15000).catch(() => false);
+  // tsx keepNames wraps inner functions in __name(); define it so page.evaluate bodies run.
+  await page.evaluate('window.__name = window.__name || ((f) => f)');
+  await sleep(1500);
+
+  for (const item of items) {
+    const target = await findEvidence(page, item.text);
+    if (!target) {
+      console.warn(`   ⚠️ Evidence not found on the doc page: "${item.text}"`);
+      continue;
+    }
+    console.log(`   👉 ${item.caption}`);
+    await wheelIntoView(page, target);
+    await dragSelect(page, target, item.text);
+    // Rest on the highlighted text the way a person pauses while pointing something out.
+    for (let i = 0; i < 4; i++) {
+      await sleep(900);
+      await idleNudge(page);
+    }
+  }
+}
+
+/**
+ * Scroll the way a person does: cursor over the page, mouse-wheel in short bursts with pauses,
+ * until the target sits in the middle of the screen. No injected UI, no programmatic jump.
+ */
+async function wheelIntoView(page: Page, target: Locator): Promise<void> {
+  await humanGlide(page, 760, 520);
+  for (let i = 0; i < 40; i++) {
+    const box = await target.boundingBox().catch(() => null);
+    if (!box) break;
+    const centre = box.y + Math.min(box.height, 120) / 2;
+    const off = centre - 470;
+    if (Math.abs(off) < 140) break;
+    const burst = Math.sign(off) * Math.min(Math.abs(off), 300 + Math.random() * 200);
+    const notches = Math.max(2, Math.round(Math.abs(burst) / 100));
+    for (let n = 0; n < notches; n++) {
+      await page.mouse.wheel(0, burst / notches);
+      await sleep(35 + Math.random() * 45);
+    }
+    await sleep(250 + Math.random() * 450);
+  }
+  await sleep(600);
+}
+
+/**
+ * Highlight `text` inside `target` with a real mouse drag (press at its first character,
+ * drag to its last, release), so the browser's own text selection marks the faulty snippet.
+ * Falls back to the element's first line when the exact text can't be located.
+ */
+async function dragSelect(page: Page, target: Locator, text: string): Promise<void> {
+  const pts = await target.evaluate((el, needle) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    let full = '';
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      nodes.push(n as Text);
+      full += (n as Text).data;
+    }
+    const at = full.indexOf(needle);
+    const locate = (pos: number) => {
+      let acc = 0;
+      for (const node of nodes) {
+        if (pos < acc + node.data.length) return { node, offset: pos - acc };
+        acc += node.data.length;
+      }
+      return null;
+    };
+    const rectOf = (pos: number) => {
+      const hit = locate(pos);
+      if (!hit) return null;
+      const r = document.createRange();
+      r.setStart(hit.node, hit.offset);
+      r.setEnd(hit.node, Math.min(hit.offset + 1, hit.node.data.length));
+      const b = r.getBoundingClientRect();
+      return b.width || b.height ? b : null;
+    };
+    if (at >= 0) {
+      const s = rectOf(at);
+      const e = rectOf(at + needle.length - 1);
+      if (s && e) return { sx: s.left + 1, sy: s.top + s.height / 2, ex: e.right - 1, ey: e.top + e.height / 2 };
+    }
+    const b = el.getBoundingClientRect();
+    return { sx: b.left + 4, sy: b.top + 12, ex: Math.min(b.right - 4, b.left + 700), ey: b.top + 12 };
+  }, text);
+  await humanGlide(page, pts.sx - 3, pts.sy);
+  await sleep(300 + Math.random() * 300);
+  await page.mouse.down();
+  await humanGlide(page, pts.ex + 2, pts.ey, 34);
+  await sleep(120);
+  await page.mouse.up();
+}
+
+export async function writeFinding(page: Page, config: PageRecordConfig): Promise<void> {
+  await showDocEvidence(page, config).catch((e) => console.warn(`   ⚠️ Doc evidence step failed: ${String(e).slice(0, 120)}`));
+  const body = FINDING_NOTES[config.id];
+  if (!body) return;
+  await openNotepad(page, `finding-${config.id}.txt`);
+  await typeInNotepad(page, body);
+  await closeNotepad(page, 4000);
+}
+
+async function settle(page: Page, msgCount: number, ctx: ActionContext): Promise<void> {
+  try {
+    await waitForAgentResponseCompletion(page, 2500, msgCount);
+  } catch (e) {
+    ctx.warn(`Reply did not complete cleanly: ${String(e).slice(0, 160)}`);
+  }
+}
+
+/** Quickstart works as published (BuiltInAgent); the finding is that it is not LangGraph. */
+export const runQuickstartAction: PageActionHandler = async (page, config, root, ctx) => {
+  try {
+    await runStandardAction(page, config, root, ctx);
+  } finally {
+    await writeFinding(page, config);
+  }
+};
+
+/** Frontend Tools: the filter should change; with the doc's relative runtime-url it never does. */
+export const runFrontendToolsAction: PageActionHandler = async (page, config, _root, ctx) => {
+  try {
+    await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
+    const changed = await page
+      .waitForFunction(() => !/Current filter: all\b/.test(document.body.innerText), null, { timeout: 30000 })
+      .then(() => true)
+      .catch(() => false);
+    await glideTo(page, page.getByText(/Current filter:/).first(), 3000);
+    if (!changed) ctx.fail('filter_incidents never ran: runtime info 404 on /api/copilotkit (FINDINGS.md #3).');
+  } finally {
+    await writeFinding(page, config);
+  }
+};
+
+/** Chat Components: the React snippet in Vue renders nothing (ReferenceError). */
+export const runChatComponentsAction: PageActionHandler = async (page, config, _root, ctx) => {
+  try {
+    await sleep(4000);
+    const text = (await page.evaluate(() => document.getElementById('app')?.innerText ?? '')).trim();
+    if (!text) ctx.fail('Blank page: useConfigureSuggestions is not defined (FINDINGS.md #5).');
+  } finally {
+    await writeFinding(page, config);
+  }
+};
+
+/** Sub-Agents: nothing to run; show the placeholder, then the doc. */
+export const runSubagentsAction: PageActionHandler = async (page, config, _root, ctx) => {
+  try {
+    await glideTo(page, page.locator('p').first(), 3500);
+    ctx.fail('No graph and no Vue code published: page cannot be implemented (FINDINGS.md #7).');
+  } finally {
+    await writeFinding(page, config);
+  }
+};
+
+/** WebMCP: agent calls searchOrders, handler throws, chat goes silent. */
+export const runWebMcpAction: PageActionHandler = async (page, config, _root, ctx) => {
+  try {
+    const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
+    await settle(page, msgCount, ctx);
+    await sleep(15000);
+    await glideTo(page, page.locator('[data-testid="webmcp-probe"]'), 2500);
+    const replied = await page.evaluate(() => /order/i.test(document.body.innerText.split('find my open orders.')[1] ?? ''));
+    if (!replied) ctx.fail('Tool call ended with no reply: searchOrders is not defined (FINDINGS.md #6).');
+  } finally {
+    await writeFinding(page, config);
+  }
+};
