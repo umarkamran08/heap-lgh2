@@ -39,6 +39,7 @@ One file per repo (each repo is handed off separately). It is the single source 
 | `sections` | Grouping rows in display order. Every section is printed (even with no pages, e.g. `Basics` as a parent), followed by the pages whose `group` equals its label. Pages with `group: null` come first. |
 | `pages[]` order | Display order within a section. `kind: "quickstart"` pages go to the shared Quickstarts table (one row per repo). |
 | `reachable` | `sidebar` / `in-content` (linked from page content) / `none`. `none` pages stay in the file (history, findings) but are left out of the HTML and of delivery. |
+| `excluded` | Optional reason string: the owner took the page out of scope (e.g. not in the team list). Left out of the HTML, delivery and CI recording, like `none`. |
 | `status` | `✅` `⚠️` `❌` (QA-RULES section 8), `N/A` (not tested, note says why), `–` (parent row with no result of its own), `python-only` (renders "The code is written only in Python."). |
 | `notes` | One string per line, in order. Backticks mark code and are stripped in the HTML. |
 | `block` | Hard-failure block (`Area/Surface`, `Problem`, `Tested context`, `Loom Video`). `loomInBlock: true` also puts a Loom link after "Loom Video". |

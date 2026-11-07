@@ -26,9 +26,14 @@ def page_url(a, p):
     return a['docBase'] + p['docPath']
 
 
+def visible(p):
+    """In the report: reachable by a reader and not excluded by the owner."""
+    return p['reachable'] != 'none' and not p.get('excluded')
+
+
 def iter_links(a, visible_only=False):
     for p in a['pages']:
-        if visible_only and p['reachable'] == 'none':
+        if visible_only and not visible(p):
             continue
         for l in p.get('links', []):
             yield p, l

@@ -54,6 +54,12 @@ jobs:
           cache-dependency-path: autorecorder/package-lock.json
       - name: Install recorder (to read the page list)
         run: npm ci --prefix autorecorder --no-audit --no-fund --ignore-scripts
+      - name: Restore page durations from earlier runs (shard balancing)
+        uses: actions/cache/restore@v4
+        with:
+          path: page-durations.json
+          key: page-durations-${{ github.run_id }}
+          restore-keys: page-durations-
       - id: m
         env:
           PAGES: ${{ inputs.pages }}
@@ -92,7 +98,20 @@ jobs:
           iso = {p.strip() for p in sys.argv[3].split(",") if p.strip()}
           normal = [p for p in pages if p not in iso]
           n = min(n, max(1, len(normal)))
-          shards = [{"shard": str(i + 1), "pages": ",".join(normal[i::n]), "isolated": False} for i in range(n)]
+          # Balance by measured recording time (page-durations.json from the last run, if cached):
+          # longest page first onto the shard with the least total time. Unknown pages = median.
+          try:
+              dur = {k: float(v) for k, v in json.load(open("page-durations.json")).items()}
+          except Exception:
+              dur = {}
+          known = sorted(dur[p] for p in normal if p in dur)
+          default = known[len(known) // 2] if known else 150.0
+          bins = [[0.0, i, []] for i in range(n)]
+          for p in sorted(normal, key=lambda p: -dur.get(p, default)):
+              b = min(bins, key=lambda b: (b[0], b[1]))
+              b[0] += dur.get(p, default); b[2].append(p)
+          print("estimated shard seconds: " + ", ".join(str(round(b[0])) for b in bins), file=sys.stderr)
+          shards = [{"shard": str(b[1] + 1), "pages": ",".join(b[2]), "isolated": False} for b in bins]
           shards = [s for s in shards if s["pages"]]
           shards += [{"shard": p, "pages": p, "isolated": True} for p in pages if p in iso]
           print("matrix=" + json.dumps({"include": shards}))
@@ -211,12 +230,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install ffmpeg + numpy
+      - name: Cache static ffmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-static
+          key: ffmpeg-static-linux64-v1
+      - name: Install ffmpeg (static build, cached) + numpy
         run: |
-          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/99net-timeouts > /dev/null
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          set -euo pipefail
+          if [ ! -x ~/ffmpeg-static/ffmpeg ]; then
+            mkdir -p ~/ffmpeg-static
+            curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
+              | tar -xJ --strip-components=1 -C ~/ffmpeg-static
+          fi
+          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
           python -m pip install -q numpy
-          ffmpeg -version | head -1
+          ~/ffmpeg-static/ffmpeg -version | head -1
 
       - name: Doc drift check (never fails the run)
         run: node .qa/tools/drift.mjs --out=out/run/drift || echo "::warning::drift check crashed"
@@ -252,6 +282,32 @@ jobs:
               (dst / "RECORD_RESULTS.json").write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding="utf-8")
           print(f"merged {len(merged['shards'])} shard(s): {merged['passed']} passed, {merged['failed']} failed")
           PY
+
+      - name: Restore earlier page durations
+        uses: actions/cache/restore@v4
+        with:
+          path: page-durations.json
+          key: page-durations-${{ github.run_id }}
+          restore-keys: page-durations-
+      - name: Update page durations (recording seconds per page, for the next run's shard balancing)
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("page-durations.json")
+          d = json.loads(p.read_text()) if p.exists() else {}
+          r = Path("autorecorder/videos/RECORD_RESULTS.json")
+          for x in (json.loads(r.read_text(encoding="utf-8")).get("results", []) if r.exists() else []):
+              if x.get("id") and x.get("durationSec"):
+                  d[x["id"]] = x["durationSec"]
+          p.write_text(json.dumps(d, indent=1, sort_keys=True))
+          print(f"{len(d)} page durations")
+          PY
+      - name: Save page durations
+        uses: actions/cache/save@v4
+        with:
+          path: page-durations.json
+          key: page-durations-${{ github.run_id }}
 
       - name: Narration fit/mix + clip checks + summary
         run: |

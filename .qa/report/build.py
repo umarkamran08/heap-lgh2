@@ -4,12 +4,12 @@ Usage: python build.py <assignment.json>... --out file.html
 
 Plain tables, inline styles, no classes/<th>/JS, so it pastes cleanly into the team Google Doc.
 Framework-level settings (h1, title, style, quickstart table) come from the first assignment.
-Pages with reachable "none" are left out.
+Pages with reachable "none" or an "excluded" reason are left out.
 """
 import argparse, html, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load, validate, page_url
+from common import load, validate, page_url, visible
 
 TD = 'border:1px solid #000;padding:6px 8px;vertical-align:top'
 TABLE = 'border-collapse:collapse;margin-bottom:24px;width:100%'
@@ -89,7 +89,7 @@ def guides_table(a):
     rc = r.get('resultColumn', len(cols) - 1)
     center = ';text-align:center' if status else ''
     out = [f'<table style="{TABLE}">', row(td(f'<b>{esc(c)}</b>', center if status else '') for c in cols)]
-    pages = [p for p in a['pages'] if p.get('kind', 'guide') == 'guide' and p['reachable'] != 'none']
+    pages = [p for p in a['pages'] if p.get('kind', 'guide') == 'guide' and visible(p)]
 
     def page_rows(group):
         for p in pages:
@@ -118,7 +118,7 @@ def quickstart_table(assignments):
         out.append(row(td(f'<b>{esc(c)}</b>', ';text-align:center') for c in r0['quickstartHeader']))
     for a in assignments:
         for p in a['pages']:
-            if p.get('kind') == 'quickstart' and p['reachable'] != 'none':
+            if p.get('kind') == 'quickstart' and visible(p):
                 out.append(row([td(label_cell(a, p), ';width:30%'), td(cell(a, p), center)]))
     out.append('</table>')
     return out
@@ -135,7 +135,7 @@ def build(assignments):
          f'<h1>{esc(r0["h1"])}</h1>', f'<h2>{esc(r0.get("quickstartHeading", "Quickstarts"))}</h2>']
     h += quickstart_table(assignments)
     for a in assignments:
-        if any(p.get('kind', 'guide') == 'guide' and p['reachable'] != 'none' for p in a['pages']) or a['sections']:
+        if any(p.get('kind', 'guide') == 'guide' and visible(p) for p in a['pages']) or a['sections']:
             h.append(f'<h2>{esc(a["report"]["guidesHeading"])}</h2>')
             h += guides_table(a)
     if r0.get('clipsToUpload'):
@@ -163,7 +163,7 @@ def main():
     doc = build(assignments)
     with open(args.out, 'w', encoding='utf8', newline='\n') as f:
         f.write(doc)
-    rows = sum(1 for a in assignments for p in a['pages'] if p['reachable'] != 'none')
+    rows = sum(1 for a in assignments for p in a['pages'] if visible(p))
     placeholders = len(set(re.findall(r'#LOOM-([\w-]+)"', doc)))
     print(f'wrote {args.out}: {rows} page rows, {placeholders} clips without a Loom URL')
     for w in warnings:
