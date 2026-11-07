@@ -1,10 +1,14 @@
 import { type Locator, type Page } from 'playwright';
 import { type ActionContext, type PageActionHandler, type PageRecordConfig } from '../core/types';
 import { runStandardAction, sendPrompt, waitForAgentResponseCompletion } from '../core/actions';
-import { humanGlide, idleNudge, sleep } from '../core/overlays/cursor';
+import { getGlobalCursorPos, humanGlide, idleNudge, sleep } from '../core/overlays/cursor';
 import { closeNotepad, openNotepad, typeInNotepad } from '../core/overlays/notepad';
 import { clickTaskbarApp, ensureOverlays, waitForHydration } from '../core/overlays/taskbar';
 import { glideTo } from './glide-click';
+import { checkpoint, mark, probeText } from '../core/timeline';
+
+/** Notepad typing speed, same as LangGraph-react (fast, like a quick jotted note). */
+export const TYPING = { charDelayMs: 34, jitter: 0.65, thinkChance: 0.05 };
 
 /** Plain-words explanation typed into Notepad at the end of each finding clip (REPOS.md Rule 6). */
 export const FINDING_NOTES: Record<string, string> = {
@@ -114,22 +118,24 @@ export async function showDocEvidence(page: Page, config: PageRecordConfig): Pro
   page.removeAllListeners('console');
   await page.goto(config.docUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await ensureOverlays(page, 'chrome');
-  await waitForHydration(page, 15000).catch(() => false);
+  await waitForHydration(page, 8000).catch(() => false);
   // tsx keepNames wraps inner functions in __name(); define it so page.evaluate bodies run.
   await page.evaluate('window.__name = window.__name || ((f) => f)');
   await sleep(1500);
 
   for (const item of items) {
     const target = await findEvidence(page, item.text);
+    void checkpoint('evidence', `doc shows "${item.text}"`, () => (target ? probeText(target) : null));
     if (!target) {
       console.warn(`   ⚠️ Evidence not found on the doc page: "${item.text}"`);
       continue;
     }
+    mark('evidence', item.text);
     console.log(`   👉 ${item.caption}`);
-    await wheelIntoView(page, target);
+    await wheelIntoView(page, target, item.text);
     await dragSelect(page, target, item.text);
     // Rest on the highlighted text the way a person pauses while pointing something out.
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await sleep(900);
       await idleNudge(page);
     }
@@ -140,14 +146,31 @@ export async function showDocEvidence(page: Page, config: PageRecordConfig): Pro
  * Scroll the way a person does: cursor over the page, mouse-wheel in short bursts with pauses,
  * until the target sits in the middle of the screen. No injected UI, no programmatic jump.
  */
-async function wheelIntoView(page: Page, target: Locator): Promise<void> {
+async function wheelIntoView(page: Page, target: Locator, text?: string): Promise<void> {
   await humanGlide(page, 760, 520);
-  for (let i = 0; i < 40; i++) {
+  // Stop when the wheel no longer moves anything (end of the page, and the block under the
+  // cursor scrolled as far as it goes): otherwise a target near the bottom sits still on
+  // camera for the whole loop. A code block scrolling under the cursor counts as movement.
+  let lastScroll = Number.NaN;
+  let stalls = 0;
+  for (let i = 0; i < 50; i++) {
     const box = await target.boundingBox().catch(() => null);
     if (!box) break;
-    const centre = box.y + Math.min(box.height, 120) / 2;
+    // Steer by the exact text when given: code blocks scroll on their own, so the line can sit
+    // far below the block's top. Keeping the cursor over the block makes the wheel scroll the
+    // block first, then the page, the same as a person scrolling over it.
+    const textY = text ? await textCentreY(target, text) : null;
+    const centre = textY ?? box.y + Math.min(box.height, 120) / 2;
+    const overX = box.x + Math.min(box.width / 2, 260);
+    const overY = Math.min(Math.max(box.y + 40, 160), Math.min(box.y + box.height - 20, 900));
+    const { x, y } = getGlobalCursorPos();
+    if (Math.abs(x - overX) > 60 || Math.abs(y - overY) > 60) await humanGlide(page, overX, overY);
     const off = centre - 470;
     if (Math.abs(off) < 140) break;
+    const scrolled = await scrollTotalAt(page);
+    stalls = Math.abs(scrolled - lastScroll) < 2 ? stalls + 1 : 0;
+    if (stalls >= 2) break;
+    lastScroll = scrolled;
     const burst = Math.sign(off) * Math.min(Math.abs(off), 300 + Math.random() * 200);
     const notches = Math.max(2, Math.round(Math.abs(burst) / 100));
     for (let n = 0; n < notches; n++) {
@@ -159,46 +182,86 @@ async function wheelIntoView(page: Page, target: Locator): Promise<void> {
   await sleep(600);
 }
 
+/** Page scroll plus the scroll of every scrollable box under the cursor (plain loop: see locateText). */
+async function scrollTotalAt(page: Page): Promise<number> {
+  const { x, y } = getGlobalCursorPos();
+  return page
+    .evaluate(
+      (p) => {
+        let total = window.scrollY;
+        for (let el = document.elementFromPoint(p.x, p.y); el; el = el.parentElement) total += el.scrollTop;
+        return total;
+      },
+      { x, y },
+    )
+    .catch(() => Number.NaN);
+}
+
+interface TextSpan { sx: number; sy: number; ex: number; ey: number }
+
+/**
+ * Viewport position of `text` inside `target`: first and last character. Code blocks can hold
+ * more than one copy of the code (one per colour theme, the others hidden), so every match is
+ * tried and the first one that is actually rendered wins.
+ */
+async function locateText(target: Locator, text: string): Promise<TextSpan | null> {
+  // Plain loops only: tsx wraps nested named functions in a `__name` helper that does not exist
+  // inside the page, which made this evaluate throw and silently fall back.
+  return target
+    .evaluate((el, needle) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      let full = '';
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        nodes.push(n as Text);
+        full += (n as Text).data;
+      }
+      for (let at = full.indexOf(needle); at >= 0; at = full.indexOf(needle, at + 1)) {
+        const rects: DOMRect[] = [];
+        for (const pos of [at, at + needle.length - 1]) {
+          let acc = 0;
+          for (const node of nodes) {
+            if (pos < acc + node.data.length) {
+              const r = document.createRange();
+              r.setStart(node, pos - acc);
+              r.setEnd(node, Math.min(pos - acc + 1, node.data.length));
+              const b = r.getBoundingClientRect();
+              if (b.width > 0 && b.height > 0) rects.push(b);
+              break;
+            }
+            acc += node.data.length;
+          }
+        }
+        if (rects.length === 2) {
+          const [s, e] = rects;
+          return { sx: s.left + 1, sy: s.top + s.height / 2, ex: e.right - 1, ey: e.top + e.height / 2 };
+        }
+      }
+      return null;
+    }, text)
+    .catch((err) => {
+      console.warn(`   ⚠️ locateText failed: ${String(err).slice(0, 160)}`);
+      return null;
+    });
+}
+
+async function textCentreY(target: Locator, text: string): Promise<number | null> {
+  return (await locateText(target, text))?.sy ?? null;
+}
+
 /**
  * Highlight `text` inside `target` with a real mouse drag (press at its first character,
  * drag to its last, release), so the browser's own text selection marks the faulty snippet.
  * Falls back to the element's first line when the exact text can't be located.
  */
 async function dragSelect(page: Page, target: Locator, text: string): Promise<void> {
-  const pts = await target.evaluate((el, needle) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    let full = '';
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      nodes.push(n as Text);
-      full += (n as Text).data;
-    }
-    const at = full.indexOf(needle);
-    const locate = (pos: number) => {
-      let acc = 0;
-      for (const node of nodes) {
-        if (pos < acc + node.data.length) return { node, offset: pos - acc };
-        acc += node.data.length;
-      }
-      return null;
-    };
-    const rectOf = (pos: number) => {
-      const hit = locate(pos);
-      if (!hit) return null;
-      const r = document.createRange();
-      r.setStart(hit.node, hit.offset);
-      r.setEnd(hit.node, Math.min(hit.offset + 1, hit.node.data.length));
-      const b = r.getBoundingClientRect();
-      return b.width || b.height ? b : null;
-    };
-    if (at >= 0) {
-      const s = rectOf(at);
-      const e = rectOf(at + needle.length - 1);
-      if (s && e) return { sx: s.left + 1, sy: s.top + s.height / 2, ex: e.right - 1, ey: e.top + e.height / 2 };
-    }
-    const b = el.getBoundingClientRect();
-    return { sx: b.left + 4, sy: b.top + 12, ex: Math.min(b.right - 4, b.left + 700), ey: b.top + 12 };
-  }, text);
+  let pts = await locateText(target, text);
+  if (!pts) {
+    console.warn(`   ⚠️ Exact text not rendered, selecting the element's first line: "${text}"`);
+    const b = await target.boundingBox();
+    if (!b) return;
+    pts = { sx: b.x + 4, sy: b.y + 12, ex: Math.min(b.x + b.width - 4, b.x + 700), ey: b.y + 12 };
+  }
   await humanGlide(page, pts.sx - 3, pts.sy);
   await sleep(300 + Math.random() * 300);
   await page.mouse.down();
@@ -211,14 +274,21 @@ export async function writeFinding(page: Page, config: PageRecordConfig): Promis
   await showDocEvidence(page, config).catch((e) => console.warn(`   ⚠️ Doc evidence step failed: ${String(e).slice(0, 120)}`));
   const body = FINDING_NOTES[config.id];
   if (!body) return;
+  mark('notepad');
   await openNotepad(page, `finding-${config.id}.txt`);
-  await typeInNotepad(page, body);
+  await typeInNotepad(page, humanizeNote(body), TYPING);
   await closeNotepad(page, 4000);
+  mark('notepad-closed');
 }
 
-async function settle(page: Page, msgCount: number, ctx: ActionContext): Promise<void> {
+async function settle(
+  page: Page,
+  msgCount: number,
+  ctx: ActionContext,
+  opts?: { startTimeoutMs?: number; streamTimeoutMs?: number },
+): Promise<void> {
   try {
-    await waitForAgentResponseCompletion(page, 2500, msgCount);
+    await waitForAgentResponseCompletion(page, 2500, msgCount, undefined, opts);
   } catch (e) {
     ctx.warn(`Reply did not complete cleanly: ${String(e).slice(0, 160)}`);
   }
@@ -238,10 +308,10 @@ export const runFrontendToolsAction: PageActionHandler = async (page, config, _r
   try {
     await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
     const changed = await page
-      .waitForFunction(() => !/Current filter: all\b/.test(document.body.innerText), null, { timeout: 30000 })
+      .waitForFunction(() => !/Current filter: all\b/.test(document.body.innerText), null, { timeout: 10000 })
       .then(() => true)
       .catch(() => false);
-    await glideTo(page, page.getByText(/Current filter:/).first(), 3000);
+    await glideTo(page, page.getByText(/Current filter:/).first(), 2000);
     if (!changed) ctx.fail('filter_incidents never ran: runtime info 404 on /api/copilotkit (FINDINGS.md #3).');
   } finally {
     await writeFinding(page, config);
@@ -251,7 +321,7 @@ export const runFrontendToolsAction: PageActionHandler = async (page, config, _r
 /** Chat Components: the React snippet in Vue renders nothing (ReferenceError). */
 export const runChatComponentsAction: PageActionHandler = async (page, config, _root, ctx) => {
   try {
-    await sleep(4000);
+    await sleep(3000);
     const text = (await page.evaluate(() => document.getElementById('app')?.innerText ?? '')).trim();
     if (!text) ctx.fail('Blank page: useConfigureSuggestions is not defined (FINDINGS.md #5).');
   } finally {
@@ -273,8 +343,9 @@ export const runSubagentsAction: PageActionHandler = async (page, config, _root,
 export const runWebMcpAction: PageActionHandler = async (page, config, _root, ctx) => {
   try {
     const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
-    await settle(page, msgCount, ctx);
-    await sleep(15000);
+    // The chat goes silent for good once the handler throws; 15 s is enough to show it.
+    await settle(page, msgCount, ctx, { startTimeoutMs: 15000, streamTimeoutMs: 15000 });
+    await sleep(1000);
     await glideTo(page, page.locator('[data-testid="webmcp-probe"]'), 2500);
     const replied = await page.evaluate(() => /order/i.test(document.body.innerText.split('find my open orders.')[1] ?? ''));
     if (!replied) ctx.fail('Tool call ended with no reply: searchOrders is not defined (FINDINGS.md #6).');
@@ -282,3 +353,40 @@ export const runWebMcpAction: PageActionHandler = async (page, config, _root, ct
     await writeFinding(page, config);
   }
 };
+
+/**
+ * Make a Notepad note look typed by a person (owner instruction 2026-11-07):
+ * - no long URLs typed in one go: "https://example.com/x" becomes "example.com/x";
+ * - a few typos fixed with backspace ('\b', handled by typeInNotepad) a couple of keys later;
+ * - one or two small misspellings left in (plain words only, never code, names or numbers).
+ * Deterministic per note, so a re-record types the same thing.
+ */
+export function humanizeNote(text: string): string {
+  let seed = 0;
+  for (const c of text) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const NEAR: Record<string, string> = { a: 's', s: 'a', e: 'r', r: 'e', t: 'r', o: 'i', i: 'o', n: 'm', m: 'n', h: 'j', d: 's', l: 'k', u: 'y', c: 'v' };
+  const plain = (w: string) => /^[a-z]{4,}$/.test(w); // lowercase letters only: no code, names, numbers
+  const noUrls = text.replace(/(https?|wss?):\/\//g, '');
+  let fixes = 0, left = 0;
+  const out: string[] = [];
+  const tokens = noUrls.split(/(\s+)/);
+  tokens.forEach((tok, idx) => {
+    if (!plain(tok)) { out.push(tok); return; }
+    const r = rnd();
+    if (r < 0.09 && fixes < 4) {
+      // Hit a neighbouring key, type a couple more letters, notice, back up and retype.
+      const i = 1 + Math.floor(rnd() * (tok.length - 2));
+      const wrong = NEAR[tok[i]] ?? tok[i];
+      const tail = tok.slice(i + 1, i + 1 + 1 + Math.floor(rnd() * 2));
+      out.push(tok.slice(0, i) + wrong + tail + '\b'.repeat(1 + tail.length) + tok.slice(i));
+      fixes++;
+    } else if (r > 0.965 && left < 2 && idx > 2) {
+      // A small slip left in: two letters swapped.
+      const i = 1 + Math.floor(rnd() * (tok.length - 2));
+      out.push(tok.slice(0, i) + tok[i + 1] + tok[i] + tok.slice(i + 2));
+      left++;
+    } else out.push(tok);
+  });
+  return out.join('');
+}

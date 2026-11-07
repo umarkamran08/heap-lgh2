@@ -1,0 +1,190 @@
+{
+ "framework": "LangGraph JS",
+ "ui": "vue",
+ "repo": "LangGraph-vue",
+ "docBase": "https://docs.copilotkit.ai/vue/langgraph-typescript/",
+ "versions": {
+  "@copilotkit/vue": "1.84.1",
+  "@copilotkit/runtime": "1.84.1",
+  "@copilotkit/core": "1.84.1",
+  "zod": "3.25.76",
+  "vue": "3.5.44",
+  "vite": "8.3.5",
+  "tsx": "4.23.15",
+  "@langchain/langgraph": "1.7.0",
+  "@copilotkit/sdk-js": "1.84.1"
+ },
+ "testedContext": {
+  "os": "Microsoft Windows 11 Pro",
+  "packageManager": "npm 11 (Node 26.7.0)"
+ },
+ "report": {
+  "style": "team",
+  "h1": "LangGraph",
+  "title": "LangGraph JS testing",
+  "quickstartHeading": "Quickstarts",
+  "quickstartHeader": null,
+  "clipsToUpload": true,
+  "guidesHeading": "Vue Guides",
+  "columns": [
+   "Page/Section",
+   "LangGraph.js"
+  ],
+  "resultColumn": 1
+ },
+ "sections": [],
+ "pages": [
+  {
+   "id": "quickstart",
+   "label": "JS (Vue)",
+   "kind": "quickstart",
+   "group": null,
+   "child": false,
+   "docPath": "quickstart",
+   "reachable": "sidebar",
+   "status": "❌",
+   "findings": [
+    1,
+    2
+   ],
+   "notes": [
+    "Issue: the Vue steps use BuiltInAgent (OpenAI), never a LangGraph agent, and the live page shows the landing page with Next.js code."
+   ],
+   "block": null,
+   "links": [
+    {
+     "text": "Quickstart - Vue",
+     "clip": "LANGGRAPH-vue-01-Quickstart",
+     "loom": "https://www.loom.com/share/8a1c74cc7f0941b8ac32a3b987289a67",
+     "narration": "narration/scripts/LANGGRAPH-vue-01-Quickstart.json"
+    }
+   ],
+   "review": {
+    "verdict": null,
+    "approvedAt": null,
+    "by": null
+   }
+  },
+  {
+   "id": "frontend-tools",
+   "label": "Frontend Tools",
+   "kind": "guide",
+   "group": null,
+   "child": false,
+   "docPath": "frontend-tools",
+   "reachable": "sidebar",
+   "status": "❌",
+   "findings": [
+    3,
+    4
+   ],
+   "notes": [
+    "Issue: runtime-url=\"/api/copilotkit\" 404s on Vite; a LangGraph agent only calls the tool if it binds CopilotKit actions (not shown)."
+   ],
+   "block": null,
+   "links": [
+    {
+     "text": "Issue",
+     "clip": "LANGGRAPH-vue-02-FrontendTools",
+     "loom": "https://www.loom.com/share/3f85990c01324d11b109bb64fd49c407",
+     "narration": "narration/scripts/LANGGRAPH-vue-02-FrontendTools.json"
+    }
+   ],
+   "review": {
+    "verdict": null,
+    "approvedAt": null,
+    "by": null
+   }
+  },
+  {
+   "id": "agentic-chat-ui",
+   "label": "Chat Components",
+   "kind": "guide",
+   "group": null,
+   "child": false,
+   "docPath": "agentic-chat-ui",
+   "reachable": "none",
+   "status": "❌",
+   "findings": [
+    5
+   ],
+   "notes": [
+    "Issue: the code is React/Next (page.tsx, <CopilotKit>); useConfigureSuggestions is not imported."
+   ],
+   "block": null,
+   "links": [
+    {
+     "text": "Issue",
+     "clip": "LANGGRAPH-vue-03-ChatComponents",
+     "loom": "https://www.loom.com/share/6b9c0a1598e14c18b4d1fb1efdf33340",
+     "narration": "narration/scripts/LANGGRAPH-vue-03-ChatComponents.json"
+    }
+   ],
+   "review": {
+    "verdict": null,
+    "approvedAt": null,
+    "by": null
+   }
+  },
+  {
+   "id": "multi-agent-subagents",
+   "label": "Sub Agents",
+   "kind": "guide",
+   "group": null,
+   "child": false,
+   "docPath": "multi-agent/subagents",
+   "reachable": "sidebar",
+   "status": "❌",
+   "findings": [
+    7
+   ],
+   "notes": [
+    "Issue: the agent file stops before the graph is built, and there is no Vue frontend code."
+   ],
+   "block": null,
+   "links": [
+    {
+     "text": "Issue",
+     "clip": "LANGGRAPH-vue-04-SubAgents",
+     "loom": "https://www.loom.com/share/cce8f5fd502640fb84c3bc63b07a8437",
+     "narration": "narration/scripts/LANGGRAPH-vue-04-SubAgents.json"
+    }
+   ],
+   "review": {
+    "verdict": null,
+    "approvedAt": null,
+    "by": null
+   }
+  },
+  {
+   "id": "webmcp",
+   "label": "Web MCP",
+   "kind": "guide",
+   "group": null,
+   "child": false,
+   "docPath": "webmcp",
+   "reachable": "sidebar",
+   "status": "❌",
+   "findings": [
+    6
+   ],
+   "notes": [
+    "Issue: searchOrders is undefined, the tool call fails silently (no reply, no error)."
+   ],
+   "block": null,
+   "links": [
+    {
+     "text": "Issue",
+     "clip": "LANGGRAPH-vue-05-WebMCP",
+     "loom": "https://www.loom.com/share/67b3b406813941f587b8400e7e11bc5f",
+     "narration": "narration/scripts/LANGGRAPH-vue-05-WebMCP.json"
+    }
+   ],
+   "review": {
+    "verdict": null,
+    "approvedAt": null,
+    "by": null
+   }
+  }
+ ]
+}

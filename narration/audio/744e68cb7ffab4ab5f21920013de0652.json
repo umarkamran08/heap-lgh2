@@ -1,0 +1,10 @@
+{
+ "text": "So I scrolled through the whole file, and uh, there's no supervisor, no compile, nothing exported.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 8.034,
+ "file": "744e68cb7ffab4ab5f21920013de0652.mp3",
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "at": "evidence1b",
+ "imported_from": "d98f7c863f63949f.wav"
+}

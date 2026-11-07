@@ -1,0 +1,50 @@
+{
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "finding": "vue 7",
+ "segments": [
+  {
+   "at": "doc",
+   "text": "Ok so, this is the sub-agents page in the CopilotKit docs, for Vue with LangGraph TypeScript. And I have implemented this page in my project."
+  },
+  {
+   "at": "ide",
+   "text": "This is the agent file from the doc. It stops right at create sub agent tools."
+  },
+  {
+   "at": "demo",
+   "text": "Moving on to the demo. So there's nothing to run. There's no supervisor, no compile, and uh, no exported graph, so nothing to put in langgraph dot json. And the page has no Vue frontend code at all."
+  },
+  {
+   "at": "evidence#1",
+   "text": "So the agent file ends right here, const tools equals create sub agent tools. Nothing after it, no graph is built."
+  },
+  {
+   "at": "evidence1b",
+   "text": "So I scrolled through the whole file, and uh, there's no supervisor, no compile, nothing exported."
+  },
+  {
+   "at": "evidence#2",
+   "text": "And for the frontend, the page just says the delegation log is a reactive render, but there's no Vue code for it anywhere."
+  },
+  {
+   "at": "evidence#3",
+   "text": "And this callout says merge by a stable id, but umm, their reducer just appends."
+  },
+  {
+   "at": "notepad",
+   "text": "Also the sub-agents use temperature zero, which this model rejects, so even with a graph, every delegation would fail."
+  },
+  {
+   "at": "notepad2",
+   "text": "So the agent file is incomplete, it never builds a graph, umm, so there's nothing to run."
+  },
+  {
+   "at": "notepad3",
+   "text": "And there's no Vue frontend code for the delegation log either."
+  },
+  {
+   "at": "notepad-closed",
+   "text": "So yeah, kindly check this and fix it."
+  }
+ ]
+}

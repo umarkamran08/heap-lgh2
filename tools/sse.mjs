@@ -1,6 +1,6 @@
 // HARNESS: dump AG-UI event types of each run on a route. node tools/sse.mjs <route> "<prompt>" [waitMs]
 import { createRequire } from 'node:module';
-const require = createRequire('C:/Users/QS/Desktop/Copilotkit/Antigravity-react/autorecorder/package.json');
+const require = createRequire(new URL('../autorecorder/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const [route, prompt, waitMs = '90000'] = process.argv.slice(2);
 const b = await chromium.launch(); const p = await b.newPage();

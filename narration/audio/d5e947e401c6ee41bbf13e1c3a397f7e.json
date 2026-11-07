@@ -1,0 +1,10 @@
+{
+ "text": "This is the exact code from the doc. And uh, it's actually React and Next.js code, page dot tsx, not Vue.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 9.242,
+ "file": "d5e947e401c6ee41bbf13e1c3a397f7e.mp3",
+ "clip": "LANGGRAPH-vue-03-ChatComponents",
+ "at": "ide",
+ "imported_from": "a4eded30fa3e6079.wav"
+}

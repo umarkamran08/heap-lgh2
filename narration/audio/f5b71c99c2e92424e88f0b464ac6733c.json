@@ -1,0 +1,10 @@
+{
+ "text": "So look at this snippet. It's CopilotKit with runtime URL and agent agentic chat, that's the React component, it doesn't exist in Vue.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 9.52,
+ "file": "f5b71c99c2e92424e88f0b464ac6733c.mp3",
+ "clip": "LANGGRAPH-vue-03-ChatComponents",
+ "at": "evidence#1",
+ "imported_from": "105f59f904538273.wav"
+}

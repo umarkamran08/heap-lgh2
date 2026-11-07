@@ -24,6 +24,15 @@ export const ACTION_MAP: Record<string, PageActionHandler> = {
   webmcp: runWebMcpAction,
 };
 
+/**
+ * Pages that never get a usable chat input (blank by defect, or a placeholder) would otherwise
+ * burn the full 30 s readiness wait on camera. Routes are pre-warmed, so a few seconds is enough.
+ */
+const READY_TIMEOUT_MS: Record<string, number> = {
+  'agentic-chat-ui': 6000,
+  subagents: 6000,
+};
+
 export async function executePageAction(
   page: Page,
   config: PageRecordConfig,
@@ -31,7 +40,7 @@ export async function executePageAction(
   ctx: ActionContext,
 ): Promise<void> {
   // Vite serves modules lazily, so markup can be on screen before anything is wired to it.
-  await waitForPageReady(page, { label: config.id });
+  await waitForPageReady(page, { label: config.id, timeoutMs: READY_TIMEOUT_MS[config.id] });
 
   const handler = ACTION_MAP[config.id] ?? runStandardAction;
   await handler(page, config, rootPath, ctx);

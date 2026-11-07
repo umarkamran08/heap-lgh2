@@ -1,0 +1,38 @@
+{
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "finding": "vue 1,2",
+ "segments": [
+  {
+   "at": "doc",
+   "text": "Ok so, this is the quickstart page in the CopilotKit docs, for Vue with LangGraph TypeScript. And umm, I have implemented this page in my project."
+  },
+  {
+   "at": "ide",
+   "text": "This is my project, with the server dot ts and app dot vue from the doc, umm, copied as they are. CopilotKit Vue is one point eighty-four."
+  },
+  {
+   "at": "demo",
+   "text": "Moving on to the demo. So the chat works, but uh, it's answered by the built-in OpenAI agent, not LangGraph. No step ever connects a LangGraph agent. And the live doc page doesn't even show the Vue steps, it shows the landing page with Next.js code instead."
+  },
+  {
+   "at": "evidence#1",
+   "text": "So look at this. The Vue quickstart link shows this landing page, and it even says, running together in the React frontend."
+  },
+  {
+   "at": "evidence#2",
+   "text": "And the code it shows is a Next.js route handler, export const post equals handler. That's not Vue at all."
+  },
+  {
+   "at": "notepad",
+   "text": "So basically, following this page you never get a LangGraph agent in a Vue app, and the rendered page shows the wrong content."
+  },
+  {
+   "at": "notepad2",
+   "text": "And uh, the Vue quickstart link itself lands on the wrong page, so ahh, people won't even find the Vue steps."
+  },
+  {
+   "at": "notepad-closed",
+   "text": "Please take a look."
+  }
+ ]
+}

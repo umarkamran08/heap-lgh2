@@ -48,8 +48,8 @@ export interface ProjectConfig {
   backendHealthPath: string;
 
   /** Printed verbatim when the pre-flight check fails, so the fix is copy-pasteable. */
-  frontendStartCmd: './start-all.sh   (Vite on 5150, runtime server.ts on 8150, server.langgraph.ts on 8151)',
-  backendStartCmd: 'LangGraph JS server (LangGraph-react, port 8050, already running)',
+  frontendStartCmd: './start-all.sh   (Vite on 5150, runtime server.ts on 8150, server.langgraph.ts on 8151 + 8153)',
+  backendStartCmd: './start-all.sh   (own agent/ LangGraph JS server on 8152)',
 
   /**
    * Appended to each page's route to reach the chrome-free demo.
@@ -88,11 +88,11 @@ export const PROJECT: ProjectConfig = {
   docBaseUrl: 'https://docs.copilotkit.ai/vue/langgraph-typescript',
 
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5150',
-  backendUrl: process.env.BACKEND_URL || 'http://localhost:8050',
+  backendUrl: process.env.BACKEND_URL || 'http://localhost:8152',
   backendHealthPath: '/ok',
 
-  frontendStartCmd: './start-all.sh   (Vite on 5150, runtime server.ts on 8150, server.langgraph.ts on 8151)',
-  backendStartCmd: 'LangGraph JS server (LangGraph-react, port 8050, already running)',
+  frontendStartCmd: './start-all.sh   (Vite on 5150, runtime server.ts on 8150, server.langgraph.ts on 8151 + 8153)',
+  backendStartCmd: './start-all.sh   (own agent/ LangGraph JS server on 8152)',
 
   demoSuffix: '',
 

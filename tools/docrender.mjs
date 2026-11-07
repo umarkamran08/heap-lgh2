@@ -1,7 +1,7 @@
 // HARNESS: dump rendered doc page text + links + iframes. node tools/docrender.mjs <slug> <outdir>
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-const require = createRequire('C:/Users/QS/Desktop/Copilotkit/Antigravity-react/autorecorder/package.json');
+const require = createRequire(new URL('../autorecorder/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const [slug, out] = process.argv.slice(2);
 const browser = await chromium.launch();

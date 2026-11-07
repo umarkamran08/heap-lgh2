@@ -1,0 +1,10 @@
+{
+ "text": "This is my project, with the server dot ts and app dot vue from the doc, umm, copied as they are. CopilotKit Vue is one point eighty-four.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 10.449,
+ "file": "9048dd147ed39fb1b57380533201d1cb.mp3",
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "at": "ide",
+ "imported_from": "d1f0c8737246acf7.wav"
+}

@@ -1,0 +1,10 @@
+{
+ "text": "Moving on to the demo. So the chat works, but uh, it's answered by the built-in OpenAI agent, not LangGraph. No step ever connects a LangGraph agent. And the live doc page doesn't even show the Vue steps, it shows the landing page with Next.js code instead.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 18.158,
+ "file": "60bebbc9488a5ceece0ea47c5999f0e9.mp3",
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "at": "demo",
+ "imported_from": "445ad51100282209.wav"
+}

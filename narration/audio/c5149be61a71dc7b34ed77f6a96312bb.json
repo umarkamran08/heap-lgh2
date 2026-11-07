@@ -1,0 +1,10 @@
+{
+ "text": "So the agent file is incomplete, it never builds a graph, umm, so there's nothing to run.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 6.734,
+ "file": "c5149be61a71dc7b34ed77f6a96312bb.mp3",
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "at": "notepad2",
+ "imported_from": "0731510518e4fd16.wav"
+}

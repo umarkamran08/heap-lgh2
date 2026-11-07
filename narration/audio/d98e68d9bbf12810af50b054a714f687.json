@@ -1,0 +1,10 @@
+{
+ "text": "This is the agent file from the doc. It stops right at create sub agent tools.",
+ "model": "s2.1-pro-free",
+ "refSha256": "73f31de31c9b70eab35767550cdc1052f9487bdd5951c69a3619e53d653f8710",
+ "duration": 5.341,
+ "file": "d98e68d9bbf12810af50b054a714f687.mp3",
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "at": "ide",
+ "imported_from": "dcb299cab2f4bf93.wav"
+}
