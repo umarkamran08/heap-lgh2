@@ -9,6 +9,7 @@ import SubagentsApp from "./pages/SubagentsApp.vue";
 import FrontendToolsLgToolsApp from "./pages/FrontendToolsLgToolsApp.vue";
 import FrontendToolsBuiltinApp from "./pages/FrontendToolsBuiltinApp.vue";
 import FrontendToolsHarnessApp from "./pages/FrontendToolsHarnessApp.vue";
+import WebMcpHarnessApp from "./pages/WebMcpHarnessApp.vue";
 const routes: Record<string, unknown> = {
   "/": QuickstartApp,
   "/quickstart-langgraph": QuickstartLangGraphApp,
@@ -19,6 +20,7 @@ const routes: Record<string, unknown> = {
   "/frontend-tools-lgtools": FrontendToolsLgToolsApp,
   "/frontend-tools-builtin": FrontendToolsBuiltinApp,
   "/frontend-tools-harness": FrontendToolsHarnessApp,
+  "/webmcp-harness": WebMcpHarnessApp, // HARNESS: searchOrders defined
 };
 const Root = routes[location.pathname.replace(/\/$/, "") || "/"] ?? QuickstartApp;
 </script>

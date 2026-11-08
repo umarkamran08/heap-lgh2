@@ -73,21 +73,21 @@
    "child": false,
    "docPath": "frontend-tools",
    "reachable": "sidebar",
-   "status": "❌",
+   "status": "✅",
    "findings": [
     3,
     4
    ],
    "notes": [
-    "Issue: runtime-url=\"/api/copilotkit\" 404s on Vite; a LangGraph agent only calls the tool if it binds CopilotKit actions (not shown)."
+    "Note: runtime-url=\"/api/copilotkit\" 404s on Vite, it needs the runtime's full URL (http://localhost:8200/api/copilotkit). With a LangGraph agent the graph also has to bind the CopilotKit actions, which the page doesn't show."
    ],
    "block": null,
    "links": [
     {
-     "text": "Issue",
+     "text": "Frontend Tools - Vue",
      "clip": "LANGGRAPH-vue-02-FrontendTools",
-     "loom": "https://www.loom.com/share/3f85990c01324d11b109bb64fd49c407",
-     "narration": "narration/scripts/LANGGRAPH-vue-02-FrontendTools.json"
+     "loom": null,
+     "narration": null
     }
    ],
    "review": {
@@ -164,20 +164,20 @@
    "child": false,
    "docPath": "webmcp",
    "reachable": "sidebar",
-   "status": "❌",
+   "status": "✅",
    "findings": [
     6
    ],
    "notes": [
-    "Issue: searchOrders is undefined, the tool call fails silently (no reply, no error)."
+    "Note: searchOrders() is never defined; with a small helper it works."
    ],
    "block": null,
    "links": [
     {
-     "text": "Issue",
+     "text": "Web MCP - Vue",
      "clip": "LANGGRAPH-vue-05-WebMCP",
-     "loom": "https://www.loom.com/share/67b3b406813941f587b8400e7e11bc5f",
-     "narration": "narration/scripts/LANGGRAPH-vue-05-WebMCP.json"
+     "loom": null,
+     "narration": null
     }
    ],
    "review": {

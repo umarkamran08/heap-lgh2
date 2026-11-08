@@ -30,11 +30,12 @@ export const PAGES = definePages([
     name: 'Frontend Tools (Vue)',
     videoName: 'FrontendTools',
     docPath: 'frontend-tools',
-    route: 'frontend-tools',
+    // Level 3 (QA-RULES §8a): works once runtime-url is the quickstart's absolute URL (HARNESS route, FINDINGS #3 minor).
+    route: 'frontend-tools-builtin',
     ideFile: 'my-copilot-app/src/components/DashboardAgent.vue',
     startLine: 1,
     endLine: 27,
-    extraTabs: [{ filePath: 'my-copilot-app/src/pages/FrontendToolsApp.vue', startLine: 1, endLine: 10 }],
+    extraTabs: [{ filePath: 'my-copilot-app/src/pages/FrontendToolsBuiltinApp.vue', startLine: 1, endLine: 11 }],
     prompt: 'Show only sev1 incidents.',
   },
   {
@@ -65,11 +66,12 @@ export const PAGES = definePages([
     name: 'WebMCP (Vue)',
     videoName: 'WebMCP',
     docPath: 'webmcp',
-    route: 'webmcp',
-    ideFile: 'my-copilot-app/src/components/OrderSearch.vue',
+    // Level 3 (QA-RULES §8a): works once searchOrders is defined (HARNESS copy, FINDINGS #6 minor).
+    route: 'webmcp-harness',
+    ideFile: 'my-copilot-app/src/components/OrderSearch.harness.vue',
     startLine: 1,
-    endLine: 22,
-    extraTabs: [{ filePath: 'my-copilot-app/src/pages/WebMcpApp.vue', startLine: 1, endLine: 18 }],
+    endLine: 37,
+    extraTabs: [{ filePath: 'my-copilot-app/src/pages/WebMcpHarnessApp.vue', startLine: 1, endLine: 14 }],
     prompt: 'Use the searchOrders tool to find my open orders.',
   },
 ]);

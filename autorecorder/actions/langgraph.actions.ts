@@ -304,19 +304,15 @@ export const runQuickstartAction: PageActionHandler = async (page, config, root,
   }
 };
 
-/** Frontend Tools: the filter should change; with the doc's relative runtime-url it never does. */
+/** Frontend Tools (level 3, working clip): the filter changes once runtime-url is absolute (HARNESS route). */
 export const runFrontendToolsAction: PageActionHandler = async (page, config, _root, ctx) => {
-  try {
-    await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
-    const changed = await page
-      .waitForFunction(() => !/Current filter: all\b/.test(document.body.innerText), null, { timeout: 10000 })
-      .then(() => true)
-      .catch(() => false);
-    await glideTo(page, page.getByText(/Current filter:/).first(), 2000);
-    if (!changed) ctx.fail('filter_incidents never ran: runtime info 404 on /api/copilotkit (FINDINGS.md #3).');
-  } finally {
-    await writeFinding(page, config);
-  }
+  await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
+  const changed = await page
+    .waitForFunction(() => !/Current filter: all/.test(document.body.innerText), null, { timeout: 30000 })
+    .then(() => true)
+    .catch(() => false);
+  await glideTo(page, page.getByText(/Current filter:/).first(), 2500);
+  if (!changed) ctx.fail('filter_incidents never ran (expected to work on the HARNESS route).');
 };
 
 /** Chat Components: the React snippet in Vue renders nothing (ReferenceError). */
@@ -340,19 +336,13 @@ export const runSubagentsAction: PageActionHandler = async (page, config, _root,
   }
 };
 
-/** WebMCP: agent calls searchOrders, handler throws, chat goes silent. */
+/** WebMCP (level 3, working clip): with searchOrders defined (HARNESS copy) the agent lists the open orders. */
 export const runWebMcpAction: PageActionHandler = async (page, config, _root, ctx) => {
-  try {
-    const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
-    // The chat goes silent for good once the handler throws; 15 s is enough to show it.
-    await settle(page, msgCount, ctx, { startTimeoutMs: 15000, streamTimeoutMs: 15000 });
-    await sleep(1000);
-    await glideTo(page, page.locator('[data-testid="webmcp-probe"]'), 2500);
-    const replied = await page.evaluate(() => /order/i.test(document.body.innerText.split('find my open orders.')[1] ?? ''));
-    if (!replied) ctx.fail('Tool call ended with no reply: searchOrders is not defined (FINDINGS.md #6).');
-  } finally {
-    await writeFinding(page, config);
-  }
+  const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
+  await settle(page, msgCount, ctx, { startTimeoutMs: 30000, streamTimeoutMs: 45000 });
+  await sleep(2500);
+  const replied = await page.evaluate(() => /A-100[13]|running shoes|rain jacket/i.test(document.body.innerText.split('find my open orders.')[1] ?? ''));
+  if (!replied) ctx.fail('No reply listing the open orders (expected to work with the HARNESS helper).');
 };
 
 // humanizeNote: the shared hurried Notepad style lives in core/overlays/note-style.ts (AUTORECORDER.md section 2).

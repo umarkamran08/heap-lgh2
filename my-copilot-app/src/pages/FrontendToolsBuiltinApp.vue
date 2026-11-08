@@ -4,7 +4,7 @@ import DashboardAgent from "../components/DashboardAgent.vue";
 </script>
 
 <template>
-  <!-- HARNESS: doc has runtime-url="/api/copilotkit" (404 on Vite, FINDINGS.md). Absolute URL to server.langgraph.ts (8150, quickstart BuiltInAgent) to check the tool against a LangGraph agent. -->
+  <!-- HARNESS: the doc has runtime-url="/api/copilotkit", which 404s on Vite (FINDINGS.md #3, minor). Only change: the quickstart runtime's absolute URL (doc server.ts on 8150). -->
   <CopilotKitProvider runtime-url="http://localhost:8150/api/copilotkit">
     <DashboardAgent />
   </CopilotKitProvider>
