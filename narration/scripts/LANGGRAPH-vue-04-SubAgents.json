@@ -32,10 +32,6 @@
   },
   {
    "at": "notepad",
-   "text": "Also the sub-agents use temperature zero, which this model rejects, so even with a graph, every delegation would fail."
-  },
-  {
-   "at": "+",
    "text": "So the agent file is incomplete, it never builds a graph, umm, so there's nothing to run."
   },
   {

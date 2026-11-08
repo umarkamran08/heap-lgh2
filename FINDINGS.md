@@ -22,7 +22,7 @@ Stack: `@copilotkit/vue`/`runtime` 1.84.1 (declared ^1.84.1), `@copilotkit/core`
 ### [Sub-Agents](https://docs.copilotkit.ai/vue/langgraph-typescript/multi-agent/subagents)
 **#7 The page can't be built: the graph is never assembled and there's no Vue frontend code.**
 - **Doc:** the agent file (`subagents.ts` / `src/agent/subagents.ts`) ends at `const tools = createSubAgentTools();`. `StateGraph`, `START`, `MemorySaver`, `ToolNode` and `convertActionsToDynamicStructuredTools` are imported but never used: there's no supervisor node, no `.compile()` and no `export const graph`, so there's nothing to put in `langgraph.json`. The first block is published twice (in the "Wire CopilotKit state" step and again below it). "Rendering a live delegation log" says "On the frontend, the delegation log is a reactive render of the `delegations` slot." and then shows nothing: no Vue component, no state composable.
-- **Result:** no Vue route can be implemented from this page. The sub-agents also use `new ChatOpenAI({ temperature: 0, model: "gpt-5-mini" })`, which OpenAI rejects (React #1), so every delegation would land as `failed`. The demo iframe is the React showcase (`/demos/subagents`). Seen in `LANGGRAPH-vue-04-SubAgents`.
+- **Result:** no Vue route can be implemented from this page. The demo iframe is the React showcase (`/demos/subagents`). Seen in `LANGGRAPH-vue-04-SubAgents`.
 
 ## Minor notes
 - #3 Frontend Tools: `runtime-url="/api/copilotkit"` is relative, but the quickstart runtime is a separate server (`http://localhost:8200`) and Vite has no proxy, so every run 404s (`Runtime info request failed with status 404`). With the absolute URL the tool works (HARNESS route `/frontend-tools-builtin`).

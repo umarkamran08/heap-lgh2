@@ -49,7 +49,6 @@ export const FINDING_NOTES: Record<string, string> = {
     'The agent file stops at "const tools = createSubAgentTools();".',
     'No supervisor node, no compile(), no exported graph to register.',
     '"Rendering a live delegation log" has no code: no Vue frontend at all.',
-    'Sub-agents use temperature: 0 with gpt-5-mini (OpenAI rejects it).',
     'The callout says merge by id; the code appends blindly.',
     '',
     'Nothing on this page can be run, so the route is a placeholder.',
