@@ -15,7 +15,7 @@
    "text": "Moving on to the demo. Every run fails, because the runtime URL here is relative, slash API slash copilotkit, but the quickstart runtime runs on a separate server, so it just gives a four oh four."
   },
   {
-   "at": "demo2",
+   "at": "+",
    "text": "So the chat just shows the error, and the filter stays on all. Nothing changes on the page."
   },
   {
@@ -31,7 +31,7 @@
    "text": "And umm, even with the right URL, a LangGraph agent never calls the tool, because the page shows no agent code at all. It never says the graph has to bind the CopilotKit actions."
   },
   {
-   "at": "notepad2",
+   "at": "+",
    "text": "So two things really. The relative URL, and uh, no agent code that binds the tools."
   },
   {

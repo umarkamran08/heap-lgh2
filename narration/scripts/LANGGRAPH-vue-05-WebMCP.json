@@ -15,7 +15,7 @@
    "text": "Moving on to the demo. After asking which orders are shipped, the agent calls the tool, but nothing comes back. No reply, and no error either, so it just sits there thinking."
   },
   {
-   "at": "demo2",
+   "at": "+",
    "text": "And umm, this browser has no document dot model context, so the WebMCP side can't be tested here, the page warns about that. But the CopilotKit side should still work, and it fails silently."
   },
   {
@@ -27,7 +27,7 @@
    "text": "Because the handler calls search orders, which is never defined anywhere, so it throws silently. And the component has no template, so Vue warns about that too."
   },
   {
-   "at": "notepad2",
+   "at": "+",
    "text": "So search orders needs to be defined or imported, ahh, otherwise this never returns anything."
   },
   {

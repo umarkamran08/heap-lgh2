@@ -15,7 +15,7 @@
    "text": "Moving on to the demo. The page renders blank, with use configure suggestions is not defined. The CopilotKit and Chat components don't exist in the Vue package, and no step registers the agentic chat agent."
   },
   {
-   "at": "demo2",
+   "at": "+",
    "text": "So uh, there's nothing on the page at all, just blank."
   },
   {
@@ -31,11 +31,11 @@
    "text": "So umm, there's basically no Vue code on this Vue page, so there's nothing that actually runs."
   },
   {
-   "at": "notepad2",
+   "at": "+",
    "text": "The page uses CopilotKit and Chat, which are React components, and umm, they don't exist in the Vue package."
   },
   {
-   "at": "notepad3",
+   "at": "+",
    "text": "And no step registers the agentic chat agent, so even the agent side is missing."
   },
   {

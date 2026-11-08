@@ -38,7 +38,7 @@ byte-identical to the original `narrate.py` with the wav (both via `voice.json` 
 
 ## Inputs
 
-- **Script** `{clip, segments:[{at, text}]}`. `at` is a timeline mark label: `label` = first
+- **Script** `{clip, segments:[{at, text}]}`. `at` = `+` means the line follows the previous one in the same segment (0.35 s breath). Otherwise `at` is a timeline mark label: `label` = first
   occurrence, `label#n` = nth (1-based).
 - **Timeline** `{clip, marks:[{t, label}]}` (v1) or v2 (`schema:2`, plus `checkpoints`,
   `keyframes`, `durationS`). Only `marks` and `durationS` are read.

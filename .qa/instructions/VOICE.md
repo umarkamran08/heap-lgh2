@@ -21,15 +21,15 @@ Applies to every clip that reports a broken doc page (❌ in the report). The na
 ## 3. Video
 
 - **No cuts.** The video stays exactly as recorded; the narration fits the real timing.
-- Long agent waits are covered by natural talk (what's being tested, "still thinking…"), never silence. Pauses up to ~1.5 s are fine.
+- **Silences are fine** (owner, 2026-11-08): no need to fill agent waits or Notepad typing with talk. During a silence the room tone keeps playing, so it never sounds dead.
 - **Background:** constant room tone (low fan hum + faint hiss), **steady at one fixed level for the whole clip** (no fades or ducking), slightly audible: ~20–24 dB below the voice. Gaps never sound digital.
 
 ## 4. Lines and slots
 
-- Each script line is attached to a timeline mark label: `label` (first occurrence) or `label#n` (nth occurrence, 1-based), e.g. `doc`, `ide`, `demo`, `evidence#2`, `notepad`. Labels: [AUTORECORDER.md](AUTORECORDER.md) section 4.
+- Each script line is attached to a timeline mark label: `label` (first occurrence) or `label#n` (nth occurrence, 1-based), e.g. `doc`, `ide`, `demo`, `evidence#2`, `notepad`. Labels: [AUTORECORDER.md](AUTORECORDER.md) section 4. A second line in the same segment uses `at: "+"` (starts right after the previous line), never an invented label like `demo2`.
 - A line's slot runs from its mark to the next mark. Each line is generated separately and placed at the start of its slot.
 - **A line must fit its slot: never overlap the next segment.** If it would, shorten it.
-- **No gaps longer than ~1.5 s:** fill them with natural talk.
+- Gaps between lines are allowed (the fit check reports them but never flags them).
 - Size each line at **~2.5 words/second** of slot length.
 
 ## 5. Script rules (owner's instructions)
@@ -64,5 +64,5 @@ Applies to every clip that reports a broken doc page (❌ in the report). The na
 ## 7. Review and checks before handing a clip over
 
 - **The owner reviews the script for every new finding before its audio is generated.** In the daily flow, Claude Code shows the script and waits for the owner's OK before calling Fish Audio (never in CI).
-- No silence longer than ~1.5 s; no voice cut off by the next segment.
+- No voice cut off by the next segment. Silences are fine; the room tone must be audible through them.
 - Background level steady; transitions listened to.

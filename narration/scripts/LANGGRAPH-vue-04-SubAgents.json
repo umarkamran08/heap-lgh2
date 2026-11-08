@@ -19,7 +19,7 @@
    "text": "So the agent file ends right here, const tools equals create sub agent tools. Nothing after it, no graph is built."
   },
   {
-   "at": "evidence1b",
+   "at": "+",
    "text": "So I scrolled through the whole file, and uh, there's no supervisor, no compile, nothing exported."
   },
   {
@@ -35,11 +35,11 @@
    "text": "Also the sub-agents use temperature zero, which this model rejects, so even with a graph, every delegation would fail."
   },
   {
-   "at": "notepad2",
+   "at": "+",
    "text": "So the agent file is incomplete, it never builds a graph, umm, so there's nothing to run."
   },
   {
-   "at": "notepad3",
+   "at": "+",
    "text": "And there's no Vue frontend code for the delegation log either."
   },
   {

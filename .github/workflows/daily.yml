@@ -163,6 +163,8 @@ jobs:
           done
           (cd autorecorder && node -e "const {chromium}=require('playwright'); require('fs').accessSync(chromium.executablePath()); console.log('chromium ok:', chromium.executablePath())")
           command -v xvfb-run
+          # The failure terminal is a real shell (node-pty; no Linux prebuild, so npm builds it).
+          (cd autorecorder && node -e "require('node-pty'); console.log('node-pty ok')")
 
       - name: Write env files (secret from repo settings, never logged)
         run: |

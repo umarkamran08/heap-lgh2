@@ -54,10 +54,10 @@ status mismatch: the page is still ❌ because it doesn't work *as published*. O
 the clip hides that a harness addition was needed (no note, no narration, and the report says ✅).
 
 **(b) The terminal window at the end of failure clips is intentional.** A failed take ends with a
-window titled `Error console — <page-id>`, a red `✖ <page-id> — the take failed; this is what the
-recorder saw` line and a **Recorder verdict** section. It shows the viewer the real terminal error.
+window titled `Error console — <page-id>`: a real bash session where `ls logs/`, `tail -n 25
+<log>` and `grep -n -i -E ... <log>` are typed and their real output shown. It shows the viewer the real terminal error.
 **Never flag it**: not as an overlay, not as a glitch, not as "a harness failure on screen". Its
-red text is not an overlay. Do read it: the verdict line is the best quote of the error.
+red text is not an overlay. Do read it, and read `logs/<page-id>.error.log`: its **Recorder verdict** section (not on camera) is the recorder's summary of the error.
 
 Also never flag: the Next.js dev "N Issue" badge or error overlay (real errors, evidence), a red
 error card rendered by CopilotKit or the app, the docs site's own callouts (yellow "Not
@@ -68,7 +68,7 @@ available…", blue/purple "Not supported…"), blue drag-selection.
 | Flag | Meaning |
 |---|---|
 | known failure now works | Expected ❌/⚠️, but the demo plainly does what the doc promises and no defect shows. Checks hint: `status_signals` "every checkpoint passed". |
-| failure's error changed | Still failing, but the on-screen / Recorder verdict / Notepad error differs from the finding text (another message, another place, another cause). |
+| failure's error changed | Still failing, but the on-screen error / the `.error.log` Recorder verdict / the Notepad error differs from the finding text (another message, another place, another cause). |
 | ✅ page now fails | Expected ✅, but the demo shows an error, nothing rendered, a failed checkpoint, or the failure terminal. |
 | glitch | Black stretch, frozen screen past a plausible wait (`checks.freezes[].ok == false`), marks out of order or past the end, clip cut off, a step that clearly misfired (cursor clicking nothing, wrong page, stuck loading), harness trouble that isn't the doc's fault (server not running, connection refused, wrong port, recorder crash before the demo). |
 | injected overlay | Anything drawn onto the page by the recorder: red boxes/outlines, caption pills with explanatory text, arrows, "FINDING" banners. Check every `checks.look_at` red run frame. |
@@ -104,7 +104,7 @@ One JSON object per clip, in a JSON array of 5:
   {"t": 41.5, "segment": "demo", "text": "interrupt picker shows 'Tomorrow 2:00 PM'; demo uses the showcase graph (harness note in finding #7)"},
   {"t": 88.0, "segment": "evidence", "text": "'Not supported on LangGraph (TypeScript)' drag-selected"}
  ],
- "on_screen_errors": ["exact quote of an error on screen or in the Recorder verdict, with t"],
+ "on_screen_errors": ["exact quote of an error on screen (or in the .error.log Recorder verdict, marked as such), with t"],
  "notepad_text": "exact quote of the Notepad note (best effort)",
  "audio_fit": [{"at": "demo2", "flag": "overlap"}],
  "flags": ["injected overlay 126-140s"],
