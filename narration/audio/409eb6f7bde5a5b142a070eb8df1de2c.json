@@ -1,0 +1,9 @@
+{
+ "text": "Moving on to the demo. The page renders blank, with use configure suggestions is not defined. The CopilotKit and Chat components don't exist in the Vue package, and no step registers the agentic chat agent.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 14.629,
+ "file": "409eb6f7bde5a5b142a070eb8df1de2c.mp3",
+ "clip": "LANGGRAPH-vue-03-ChatComponents",
+ "at": "demo"
+}

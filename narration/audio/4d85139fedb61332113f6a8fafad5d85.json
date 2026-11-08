@@ -1,0 +1,9 @@
+{
+ "text": "And umm, this browser has no document dot model context, so the WebMCP side can't be tested here, the page warns about that. But the CopilotKit side should still work, and it fails silently.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 14.396,
+ "file": "4d85139fedb61332113f6a8fafad5d85.mp3",
+ "clip": "LANGGRAPH-vue-05-WebMCP",
+ "at": "+"
+}

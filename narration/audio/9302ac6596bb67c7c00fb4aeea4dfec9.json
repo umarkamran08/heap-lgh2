@@ -1,0 +1,9 @@
+{
+ "text": "So here's the frontend tool from the doc. The handler calls search orders, but search orders is never defined or imported anywhere on the page.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 9.52,
+ "file": "9302ac6596bb67c7c00fb4aeea4dfec9.mp3",
+ "clip": "LANGGRAPH-vue-05-WebMCP",
+ "at": "evidence#1"
+}

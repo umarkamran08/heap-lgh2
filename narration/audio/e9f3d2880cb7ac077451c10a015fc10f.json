@@ -1,0 +1,9 @@
+{
+ "text": "Moving on to the demo. Every run fails, because the runtime URL here is relative, slash API slash copilotkit, but the quickstart runtime runs on a separate server, so it just gives a four oh four.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 13.978,
+ "file": "e9f3d2880cb7ac077451c10a015fc10f.mp3",
+ "clip": "LANGGRAPH-vue-02-FrontendTools",
+ "at": "demo"
+}

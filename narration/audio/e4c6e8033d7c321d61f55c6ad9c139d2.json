@@ -1,0 +1,9 @@
+{
+ "text": "Because the handler calls search orders, which is never defined anywhere, so it throws silently. And the component has no template, so Vue warns about that too.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 11.146,
+ "file": "e4c6e8033d7c321d61f55c6ad9c139d2.mp3",
+ "clip": "LANGGRAPH-vue-05-WebMCP",
+ "at": "notepad"
+}

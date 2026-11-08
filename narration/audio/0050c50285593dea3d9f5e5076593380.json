@@ -1,0 +1,9 @@
+{
+ "text": "And the suggestions part uses a React hook too, use configure suggestions, which isn't imported, and uh, isn't a Vue thing anyway.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 10.17,
+ "file": "0050c50285593dea3d9f5e5076593380.mp3",
+ "clip": "LANGGRAPH-vue-03-ChatComponents",
+ "at": "evidence#2"
+}

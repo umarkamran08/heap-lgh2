@@ -1,0 +1,9 @@
+{
+ "text": "So basically, following this page you never get a LangGraph agent in a Vue app, and the rendered page shows the wrong content.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 9.381,
+ "file": "1b44aa10efcad2de6ca58c97d27534bd.mp3",
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "at": "notepad"
+}

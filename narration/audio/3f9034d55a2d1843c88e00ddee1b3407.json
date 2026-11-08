@@ -1,0 +1,9 @@
+{
+ "text": "Moving on to the demo. So there's nothing to run. There's no supervisor, no compile, and uh, no exported graph, so nothing to put in langgraph dot json. And the page has no Vue frontend code at all.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 14.861,
+ "file": "3f9034d55a2d1843c88e00ddee1b3407.mp3",
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "at": "demo"
+}

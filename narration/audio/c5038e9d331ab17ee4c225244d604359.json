@@ -1,0 +1,9 @@
+{
+ "text": "The page uses CopilotKit and Chat, which are React components, and umm, they don't exist in the Vue package.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 8.22,
+ "file": "c5038e9d331ab17ee4c225244d604359.mp3",
+ "clip": "LANGGRAPH-vue-03-ChatComponents",
+ "at": "+"
+}

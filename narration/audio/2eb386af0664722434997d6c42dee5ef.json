@@ -1,0 +1,9 @@
+{
+ "text": "And this callout says merge by a stable id, but umm, their reducer just appends.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 6.502,
+ "file": "2eb386af0664722434997d6c42dee5ef.mp3",
+ "clip": "LANGGRAPH-vue-04-SubAgents",
+ "at": "evidence#3"
+}
