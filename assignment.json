@@ -4,15 +4,15 @@
  "repo": "LangGraph-vue",
  "docBase": "https://docs.copilotkit.ai/vue/langgraph-typescript/",
  "versions": {
-  "@copilotkit/vue": "1.84.1",
-  "@copilotkit/runtime": "1.84.1",
-  "@copilotkit/core": "1.84.1",
+  "@copilotkit/vue": "1.85.0",
+  "@copilotkit/runtime": "1.85.0",
+  "@copilotkit/core": "1.85.0",
   "zod": "3.25.76",
   "vue": "3.5.44",
   "vite": "8.3.5",
   "tsx": "4.23.15",
   "@langchain/langgraph": "1.7.0",
-  "@copilotkit/sdk-js": "1.84.1"
+  "@copilotkit/sdk-js": "1.85.0"
  },
  "testedContext": {
   "os": "Microsoft Windows 11 Pro",
