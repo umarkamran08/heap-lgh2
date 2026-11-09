@@ -86,7 +86,7 @@
     {
      "text": "Frontend Tools - Vue",
      "clip": "LANGGRAPH-vue-02-FrontendTools",
-     "loom": "https://www.loom.com/share/02dd1ecc257a4bcd882a493685f5ffe6",
+     "loom": "https://www.loom.com/share/5e1e32c43949433a8b0b030dbcc30c65",
      "narration": null
     }
    ],
@@ -164,20 +164,20 @@
    "child": false,
    "docPath": "webmcp",
    "reachable": "sidebar",
-   "status": "✅",
+   "status": "❌",
    "findings": [
     6
    ],
    "notes": [
-    "Note: searchOrders() is never defined; with a small helper it works."
+    "Issue: the tool handler calls searchOrders(), which the page never defines, so the agent never replies (no reply, no error)."
    ],
    "block": null,
    "links": [
     {
-     "text": "Web MCP - Vue",
+     "text": "Issue",
      "clip": "LANGGRAPH-vue-05-WebMCP",
-     "loom": "https://www.loom.com/share/f8d9981af46a4ae98a5775b6de2c0871",
-     "narration": null
+     "loom": null,
+     "narration": "narration/scripts/LANGGRAPH-vue-05-WebMCP.json"
     }
    ],
    "review": {
