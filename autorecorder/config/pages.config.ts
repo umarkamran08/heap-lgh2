@@ -14,10 +14,11 @@ export const PAGES = definePages([
     videoName: 'Quickstart',
     docPath: 'quickstart',
     route: '',
-    ideFile: 'my-copilot-app/server.ts',
+    ideFile: 'my-copilot-app/VERSIONS.md',
     startLine: 1,
-    endLine: 26,
+    endLine: 20,
     extraTabs: [
+      { filePath: 'my-copilot-app/server.ts', startLine: 1, endLine: 26 },
       { filePath: 'my-copilot-app/src/main.ts', startLine: 1, endLine: 5 },
       { filePath: 'my-copilot-app/src/pages/QuickstartApp.vue', startLine: 1, endLine: 15 },
       { filePath: 'my-copilot-app/server.langgraph.ts', startLine: 1, endLine: 22 },
@@ -66,12 +67,14 @@ export const PAGES = definePages([
     name: 'WebMCP (Vue)',
     videoName: 'WebMCP',
     docPath: 'webmcp',
-    // Level 3 (QA-RULES §8a): works once searchOrders is defined (HARNESS copy, FINDINGS #6 minor).
-    route: 'webmcp-harness',
-    ideFile: 'my-copilot-app/src/components/OrderSearch.harness.vue',
+    // Level 1 (QA-RULES §8a): verbatim OrderSearch.vue; searchOrders is never defined, so the tool call
+    // dies silently and the chat never replies (FINDINGS.md #6). The HARNESS helper route
+    // (/webmcp-harness) is kept as evidence only, not filmed.
+    route: 'webmcp',
+    ideFile: 'my-copilot-app/src/components/OrderSearch.vue',
     startLine: 1,
-    endLine: 37,
-    extraTabs: [{ filePath: 'my-copilot-app/src/pages/WebMcpHarnessApp.vue', startLine: 1, endLine: 14 }],
+    endLine: 21,
+    extraTabs: [{ filePath: 'my-copilot-app/src/pages/WebMcpApp.vue', startLine: 1, endLine: 18 }],
     prompt: 'Use the searchOrders tool to find my open orders.',
   },
 ]);

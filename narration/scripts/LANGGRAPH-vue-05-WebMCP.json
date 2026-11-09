@@ -8,15 +8,15 @@
   },
   {
    "at": "ide",
-   "text": "This is the exact order search component from the doc."
+   "text": "This is my project, with the exact order search component from the doc."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. After asking which orders are shipped, the agent calls the tool, but nothing comes back. No reply, and no error either, so it just sits there thinking."
+   "text": "Moving on to the demo. After asking for my open orders, nothing comes back. No reply and no error either, the chat just stops."
   },
   {
    "at": "+",
-   "text": "And umm, this browser has no document dot model context, so the WebMCP side can't be tested here, the page warns about that. But the CopilotKit side should still work, and it fails silently."
+   "text": "And uh, this browser has no document dot model context, but the CopilotKit side should still work, and it fails silently."
   },
   {
    "at": "evidence#1",
@@ -24,11 +24,11 @@
   },
   {
    "at": "notepad",
-   "text": "Because the handler calls search orders, which is never defined anywhere, so it throws silently. And the component has no template, so Vue warns about that too."
+   "text": "So basically the handler calls search orders, which doesn't exist, so it throws and the run just dies quietly. You'd have to invent that function yourself."
   },
   {
    "at": "+",
-   "text": "So search orders needs to be defined or imported, ahh, otherwise this never returns anything."
+   "text": "And the component has no template either, so Vue warns about that too."
   },
   {
    "at": "notepad-closed",

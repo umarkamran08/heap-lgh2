@@ -12,7 +12,7 @@
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. So there's nothing to run. There's no supervisor, no compile, and uh, no exported graph, so nothing to put in langgraph dot json. And the page has no Vue frontend code at all."
+   "text": "Moving on to the demo. So there's nothing to run here, the page is just empty. No graph is ever built, and uh, there's no Vue frontend code at all."
   },
   {
    "at": "evidence#1",

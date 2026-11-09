@@ -1,6 +1,6 @@
 # Findings — LangGraph-vue (LangGraph JS / TypeScript + Vue)
 Open doc defects only. A finding is proposed first and added only after the owner approves it (Claude Code proposes after the daily review and the owner approves locally: `.qa/instructions/QA-RULES.md` section 6). Numbers are stable IDs (code cites `FINDINGS.md #N`), so gaps are removed findings. React-side findings are in `LangGraph-react/FINDINGS.md` (cited as React #N).
-Stack: `@copilotkit/vue`/`runtime` 1.85.0 (declared ^1.84.1), `@copilotkit/core` 1.85.0 (transitive), `zod` 3.25.76 (transitive), `vue` 3.5.44 (declared ^3.5.42), `vite` 8.3.5 (declared ^8.2.2), `tsx` 4.23.15, agent: LangGraph JS server from `LangGraph-react/agent` (`@langchain/langgraph` 1.7.0, `@copilotkit/sdk-js` 1.85.0), Node 26.7.0, Windows 11. Docs: https://docs.copilotkit.ai/vue/langgraph-typescript (snapshot 2026-11-05)
+Stack: `@copilotkit/vue`/`runtime` 1.85.0 (declared ^1.85.0), `@copilotkit/core` 1.85.0 (transitive), `zod` 3.25.76 (transitive), `vue` 3.5.44 (declared ^3.5.42), `vite` 8.3.5 (declared ^8.2.2), `tsx` 4.23.15, agent: LangGraph JS server from `LangGraph-react/agent` (`@langchain/langgraph` 1.7.0, `@copilotkit/sdk-js` 1.85.0), Node 26.7.0, Windows 11. Docs: https://docs.copilotkit.ai/vue/langgraph-typescript (snapshot 2026-11-05)
 
 ## Dev blockers (seen with `npm run dev` and normal use of the page)
 
@@ -24,10 +24,15 @@ Stack: `@copilotkit/vue`/`runtime` 1.85.0 (declared ^1.84.1), `@copilotkit/core`
 - **Doc:** the agent file (`subagents.ts` / `src/agent/subagents.ts`) ends at `const tools = createSubAgentTools();`. `StateGraph`, `START`, `MemorySaver`, `ToolNode` and `convertActionsToDynamicStructuredTools` are imported but never used: there's no supervisor node, no `.compile()` and no `export const graph`, so there's nothing to put in `langgraph.json`. The first block is published twice (in the "Wire CopilotKit state" step and again below it). "Rendering a live delegation log" says "On the frontend, the delegation log is a reactive render of the `delegations` slot." and then shows nothing: no Vue component, no state composable.
 - **Result:** no Vue route can be implemented from this page. The demo iframe is the React showcase (`/demos/subagents`). Seen in `LANGGRAPH-vue-04-SubAgents`.
 
+### [WebMCP](https://docs.copilotkit.ai/vue/langgraph-typescript/webmcp)
+**#6 The tool handler calls `searchOrders`, which the page never defines, so the agent never replies.**
+- **Doc:** `OrderSearch.vue` registers `useFrontendTool({ name: "searchOrders", … handler: async ({ status }) => { const orders = await searchOrders(status); return JSON.stringify(orders); } })`. `searchOrders` is never defined, imported or described on the page. `OrderSearch.vue` also has no `<template>` (Vue warn).
+- **Result:** with the verbatim component inside the quickstart provider, "Use the searchOrders tool to find my open orders." gets no reply and no error: the chat just stops (probe 2026-11-09, 94 s, no console errors, no failed requests). Seen in `LANGGRAPH-vue-05-WebMCP`.
+- **Confirmed by harness:** with an invented in-memory `searchOrders` (HARNESS copy `OrderSearch.harness.vue`, route `/webmcp-harness`) the agent lists the open orders. The order data has to be made up, so the reader is left guessing.
+
 ## Minor notes
 - #3 Frontend Tools: `runtime-url="/api/copilotkit"` is relative, but the quickstart runtime is a separate server (`http://localhost:8200`) and Vite has no proxy, so every run 404s (`Runtime info request failed with status 404`). With the absolute URL the tool works (HARNESS route `/frontend-tools-builtin`).
 - #4 Frontend Tools: with a LangGraph agent the tool is only called if the graph binds `convertActionsToDynamicStructuredTools(state.copilotkit?.actions ?? [])`; the page shows no agent-side code (route `/frontend-tools-lgtools` confirms it).
-- #6 WebMCP: `searchOrders(status)` is never defined; the tool call then fails silently (no reply, no error). With a small helper (HARNESS copy `OrderSearch.harness.vue`, route `/webmcp-harness`) the agent lists the orders. `OrderSearch.vue` also has no `<template>` (Vue warn).
 - #8 Sub-Agents: the warning callout says "Give every delegation a stable `id` and merge new entries by that `id` … a slot that blindly appends … the log doubles when a thread is continued", but the published reducer is a blind append: `reducer: (a, b) => [...(a ?? []), ...(b ?? [])]`.
 - #9 Quickstart "Where to go next": three links 404 because the path is doubled: `/vue/langgraph-typescript/vue/generative-ui/tool-based`, `/vue/langgraph-typescript/vue/AG-UI-Streams`, `/vue/langgraph-typescript/vue/prebuilt-components/copilot-threads-drawer`.
 - #10 The rendered quickstart/landing page links to `/langgraph/build-with-agents` and `/langgraph/quickstart`, which redirect to the **Python** track (`/langgraph-python/...`).

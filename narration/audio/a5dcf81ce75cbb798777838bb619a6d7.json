@@ -1,0 +1,9 @@
+{
+ "text": "So basically the handler calls search orders, which doesn't exist, so it throws and the run just dies quietly. You'd have to invent that function yourself.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 11.099,
+ "file": "a5dcf81ce75cbb798777838bb619a6d7.mp3",
+ "clip": "LANGGRAPH-vue-05-WebMCP",
+ "at": "notepad"
+}

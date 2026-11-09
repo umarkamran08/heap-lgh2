@@ -8,7 +8,7 @@
   },
   {
    "at": "ide",
-   "text": "This is my project, with the server dot ts and app dot vue from the doc, umm, copied as they are."
+   "text": "This is my project, with the versions file, and the server dot ts and app dot vue from the doc. Umm, only the ports are changed."
   },
   {
    "at": "demo",
@@ -28,11 +28,7 @@
   },
   {
    "at": "+",
-   "text": "And uh, the Vue quickstart link itself lands on the wrong page, so ahh, people won't even find the Vue steps."
-  },
-  {
-   "at": "notepad-closed",
-   "text": "Please take a look."
+   "text": "And the Vue quickstart link lands on the wrong page, so uh, people won't even find the Vue steps. So kindly look into it."
   }
  ]
 }

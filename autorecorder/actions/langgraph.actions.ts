@@ -59,9 +59,8 @@ export const FINDING_NOTES: Record<string, string> = {
     'The handler calls searchOrders(status), which is never defined.',
     'The agent calls the tool, the handler throws, and the chat just stops:',
     'no reply, no error, nothing in the console.',
+    'the page never says where searchOrders comes from, so you have to invent it.',
     'OrderSearch.vue also has no <template> (Vue warning).',
-    '',
-    'document.modelContext is unavailable here, so WebMCP itself was not testable.',
   ].join('\n'),
 };
 
@@ -372,20 +371,29 @@ export const runChatComponentsAction: PageActionHandler = async (page, config, _
 /** Sub-Agents: nothing to run; show the placeholder, then the doc. */
 export const runSubagentsAction: PageActionHandler = async (page, config, _root, ctx) => {
   try {
-    await glideTo(page, page.locator('p').first(), 3500);
+    // The placeholder route is empty on purpose (no <p> to wait for): rest the cursor over the
+    // blank page for a few seconds and move on, so the demo segment is short.
+    const vp = page.viewportSize() ?? { width: 1280, height: 720 };
+    await humanGlide(page, vp.width * 0.5, vp.height * 0.45, 25);
+    await sleep(3500);
     ctx.fail('No graph and no Vue code published: page cannot be implemented (FINDINGS.md #7).');
   } finally {
     await writeFinding(page, config);
   }
 };
 
-/** WebMCP (level 3, working clip): with searchOrders defined (HARNESS copy) the agent lists the open orders. */
+/** WebMCP (level 1): verbatim OrderSearch.vue. searchOrders is never defined, the handler throws and the chat never replies (FINDINGS.md #6). */
 export const runWebMcpAction: PageActionHandler = async (page, config, _root, ctx) => {
-  const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
-  await settle(page, msgCount, ctx, { startTimeoutMs: 30000, streamTimeoutMs: 45000 });
-  await sleep(2500);
-  const replied = await page.evaluate(() => /A-100[13]|running shoes|rain jacket/i.test(document.body.innerText.split('find my open orders.')[1] ?? ''));
-  if (!replied) ctx.fail('No reply listing the open orders (expected to work with the HARNESS helper).');
+  try {
+    const msgCount = await sendPrompt(page, config.prompt, { timeoutMs: 15000 });
+    await settle(page, msgCount, ctx, { startTimeoutMs: 30000, streamTimeoutMs: 45000 });
+    await sleep(2500);
+    const after = await page.evaluate(() => document.body.innerText.split('find my open orders.')[1] ?? '');
+    if (/A-100\d|order/i.test(after)) ctx.warn('A reply mentioning orders appeared on the verbatim route: check FINDINGS.md #6.');
+    else ctx.fail('No reply: the handler calls searchOrders(status), which the page never defines (FINDINGS.md #6).');
+  } finally {
+    await writeFinding(page, config);
+  }
 };
 
 // humanizeNote: the shared hurried Notepad style lives in core/overlays/note-style.ts (AUTORECORDER.md section 2).
