@@ -1,4 +1,4 @@
 <template>
-  <!-- HARNESS: the Vue Sub-Agents page publishes no frontend code ("Rendering a live delegation log" is empty), so this route renders nothing. The explanation is in the clip's Notepad and narration only (owner, 2026-11-09). -->
+  <!-- HARNESS: the Vue Sub-Agents page has no Vue frontend code. Its Code tab shows only React files (page.tsx, delegation-log.tsx), and "Rendering a live delegation log" shows nothing for Vue, so this route renders nothing. The agent side is in agent/src/subagents.codetab.ts (Code tab, verbatim). -->
   <div></div>
 </template>

@@ -1,6 +1,6 @@
 {
  "clip": "LANGGRAPH-vue-01-Quickstart",
- "finding": "vue 1,2",
+ "finding": "vue 2",
  "segments": [
   {
    "at": "doc",
@@ -8,11 +8,11 @@
   },
   {
    "at": "ide",
-   "text": "This is my project, with the versions file, and the server dot ts and app dot vue from the doc. Umm, only the ports are changed."
+   "text": "This is my project, with the versions file and the Vue code I could find for this quickstart. Umm, only the ports are changed."
   },
   {
    "at": "demo",
-   "text": "Moving on to the demo. So the chat works, but uh, it's answered by the built-in OpenAI agent, not LangGraph. No step ever connects a LangGraph agent. And the live doc page doesn't even show the Vue steps, it shows the landing page with Next.js code instead."
+   "text": "Moving on to the demo. So uh, the chat here only runs because I pulled the Vue steps from outside the live page. The live Vue quickstart page shows no Vue steps at all, just the landing page with Next.js code."
   },
   {
    "at": "evidence#1",
@@ -24,11 +24,11 @@
   },
   {
    "at": "notepad",
-   "text": "So basically, following this page you never get a LangGraph agent in a Vue app, and the rendered page shows the wrong content."
+   "text": "So basically, the Vue quickstart link lands on the LangGraph landing page, and the only code there is a Next.js route."
   },
   {
    "at": "+",
-   "text": "And the Vue quickstart link lands on the wrong page, so uh, people won't even find the Vue steps. So kindly look into it."
+   "text": "There's no Vue install, no server file, and the demo on it is a four oh four. So umm, a Vue developer has nothing to follow. So kindly look into it."
   }
  ]
 }

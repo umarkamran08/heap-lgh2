@@ -1,4 +1,4 @@
-// HARNESS: doc frontend-tools.ts with temperature: 0 removed (FINDINGS.md #1).
+// HARNESS: doc frontend-tools.ts with temperature: 0 removed (temperature, QA-RULES section 7).
 import type { RunnableConfig } from "@langchain/core/runnables";
 import { SystemMessage } from "@langchain/core/messages";
 import { MemorySaver, START, StateGraph } from "@langchain/langgraph";
@@ -39,7 +39,7 @@ async function chatNode(state: AgentState, config: RunnableConfig) {
   return runChatNode(
     state,
     config,
-    // FIX (FINDINGS.md #1): the doc has { temperature: 0, model: "gpt-5-mini" }.
+    // FIX (temperature, QA-RULES section 7): the doc has { temperature: 0, model: "gpt-5-mini" }.
     // gpt-5-mini only accepts the default temperature, so temperature: 0 was removed.
     new ChatOpenAI({ model: "gpt-5-mini" }),
   );

@@ -44,11 +44,10 @@
    "reachable": "sidebar",
    "status": "❌",
    "findings": [
-    1,
     2
    ],
    "notes": [
-    "Issue: the Vue steps use BuiltInAgent (OpenAI), never a LangGraph agent, and the live page shows the landing page with Next.js code."
+    "Issue: the Vue quickstart link lands on the LangGraph landing page, which only has Next.js code (React frontend). There are no Vue steps on the rendered page."
    ],
    "block": null,
    "links": [
@@ -97,36 +96,6 @@
    }
   },
   {
-   "id": "agentic-chat-ui",
-   "label": "Chat Components",
-   "kind": "guide",
-   "group": null,
-   "child": false,
-   "docPath": "agentic-chat-ui",
-   "reachable": "none",
-   "status": "❌",
-   "findings": [
-    5
-   ],
-   "notes": [
-    "Issue: the code is React/Next (page.tsx, <CopilotKit>); useConfigureSuggestions is not imported."
-   ],
-   "block": null,
-   "links": [
-    {
-     "text": "Issue",
-     "clip": "LANGGRAPH-vue-03-ChatComponents",
-     "loom": "https://www.loom.com/share/6b9c0a1598e14c18b4d1fb1efdf33340",
-     "narration": "narration/scripts/LANGGRAPH-vue-03-ChatComponents.json"
-    }
-   ],
-   "review": {
-    "verdict": null,
-    "approvedAt": null,
-    "by": null
-   }
-  },
-  {
    "id": "multi-agent-subagents",
    "label": "Sub Agents",
    "kind": "guide",
@@ -139,7 +108,7 @@
     7
    ],
    "notes": [
-    "Issue: the agent file stops before the graph is built, and there is no Vue frontend code."
+    "Issue: no Vue frontend code. The Code tab only has React files (page.tsx, delegation-log.tsx), so the delegation log can't be built in Vue."
    ],
    "block": null,
    "links": [

@@ -1,4 +1,4 @@
-// HARNESS: no Vue page shows how to register a LangGraph agent (FINDINGS.md #1). This is the quickstart
+// HARNESS: no Vue page shows how to register a LangGraph agent (was FINDINGS.md #1, removed 2026-11-11: the Vue steps are only in the .md export). This is the quickstart
 // server.ts with BuiltInAgent replaced by the LangGraphAgent wiring from the rendered landing page
 // (https://docs.copilotkit.ai/vue/langgraph-typescript, "Connect your agent"), pointed at
 // this repo's own LangGraph JS server (../agent, `langgraphjs dev` on :8152, graph sample_agent). Port 8151 (doc: 8200).

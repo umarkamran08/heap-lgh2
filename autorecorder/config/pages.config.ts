@@ -5,7 +5,9 @@
  */
 import { definePages } from '../core/types';
 
-export const SKIP_RECORDING: Record<string, string> = {};
+export const SKIP_RECORDING: Record<string, string> = {
+  'agentic-chat-ui': 'Unreachable: not in the Vue sidebar, not linked from a reachable page (out of scope, 2026-11-11).',
+};
 
 export const PAGES = definePages([
   {
@@ -57,9 +59,11 @@ export const PAGES = definePages([
     videoName: 'SubAgents',
     docPath: 'multi-agent/subagents',
     route: 'subagents',
-    ideFile: 'agent/src/subagents.ts',
-    startLine: 240,
-    endLine: 261,
+    // Code tab agent, verbatim (FINDINGS.md #7: only the Vue frontend is missing).
+    ideFile: 'agent/src/subagents.codetab.ts',
+    startLine: 340,
+    endLine: 360,
+    extraTabs: [{ filePath: 'my-copilot-app/src/pages/SubagentsApp.vue', startLine: 1, endLine: 4 }],
     prompt: '-',
   },
   {

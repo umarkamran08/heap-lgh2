@@ -14,14 +14,12 @@ export const TYPING = { charDelayMs: 34, jitter: 0.65, thinkChance: 0.05 };
 /** Plain-words explanation typed into Notepad at the end of each finding clip (REPOS.md Rule 6). */
 export const FINDING_NOTES: Record<string, string> = {
   quickstart: [
-    'FINDING - Vue + LangGraph quickstart (FINDINGS.md #1, #2)',
-    '',
-    '1. The live page shows the LangGraph landing page with Next.js code',
-    '   ("in the React frontend"), not Vue steps. Its demo iframe is a 404.',
-    '2. The Vue steps (only in the .md export) register OpenAI BuiltInAgent.',
-    '   This chat never touches a LangGraph graph.',
-    '',
-    'Harness check: server.langgraph.ts (LangGraphAgent -> sample_agent) works.',
+    'the vue quickstart link lands on the langgraph landing page',
+    'it even says running together in the react frontend',
+    'only code there is a nextjs route handler, export const POST = handler',
+    'no npm create vue, no copilotkit vue install, no server.ts anywhere',
+    'and the live demo iframe on it is a 404',
+    'so a vue dev has no steps to follow at all',
   ].join('\n'),
   'frontend-tools': [
     'FINDING - Frontend Tools (FINDINGS.md #3, #4)',
@@ -33,25 +31,12 @@ export const FINDING_NOTES: Record<string, string> = {
     'With an absolute URL it works on BuiltInAgent, but a LangGraph graph',
     'must bind copilotkit actions - the page shows no agent code at all.',
   ].join('\n'),
-  'agentic-chat-ui': [
-    'FINDING - Chat Components (FINDINGS.md #5)',
-    '',
-    'The Vue page publishes React/Next code: page.tsx with <CopilotKit>,',
-    'which @copilotkit/vue does not export, and agent="agentic_chat",',
-    'which no step registers.',
-    'suggestions.ts calls useConfigureSuggestions without an import:',
-    'ReferenceError, the page renders blank.',
-    'The "live agentic-chat cell" iframe is a 404.',
-  ].join('\n'),
   subagents: [
-    'FINDING - Sub-Agents (FINDINGS.md #7, #8)',
-    '',
-    'The agent file stops at "const tools = createSubAgentTools();".',
-    'No supervisor node, no compile(), no exported graph to register.',
-    '"Rendering a live delegation log" has no code: no Vue frontend at all.',
-    'The callout says merge by id; the code appends blindly.',
-    '',
-    'Nothing on this page can be run, so the route is a placeholder.',
+    'subagents page for vue has no vue frontend code at all',
+    'the agent file is in the code tab, that part is there',
+    'but the code tab frontend is only react, page.tsx and delegation-log.tsx',
+    'the delegation log section just says its a reactive render and shows nothing for vue',
+    'so u cant build the vue side of this page from the docs',
   ].join('\n'),
   webmcp: [
     'FINDING - WebMCP (FINDINGS.md #6, #13)',
@@ -74,20 +59,14 @@ export interface DocEvidence {
 export const FINDING_EVIDENCE: Record<string, DocEvidence[]> = {
   quickstart: [
     { text: 'LangGraph and CopilotKit running together, in the React frontend.', caption: 'The "Vue quickstart" URL shows the LangGraph landing page - React, not Vue' },
-    { text: 'export const POST = handler;', caption: 'The only code is a Next.js route. The Vue steps (BuiltInAgent) exist only in the .md' },
+    { text: 'export const POST = handler;', caption: 'The only code is a Next.js route; no Vue steps on the rendered page' },
   ],
   'frontend-tools': [
     { text: '<CopilotKitProvider runtime-url="/api/copilotkit">', caption: 'Relative URL: Vite has no /api/copilotkit, the quickstart runtime is a separate server (404)' },
     { text: 'Your agent discovers the name, description, and parameter schema', caption: 'No LangGraph agent code: the quickstart graph never binds frontend tools' },
   ],
-  'agentic-chat-ui': [
-    { text: '<CopilotKit runtimeUrl="/api/copilotkit" agent="agentic_chat">', caption: 'React/Next page.tsx on the Vue page: <CopilotKit> and agentic_chat do not exist in Vue' },
-    { text: 'useConfigureSuggestions({', caption: 'Never imported: ReferenceError, blank page' },
-  ],
   subagents: [
-    { text: 'const tools = createSubAgentTools();', caption: 'The agent file ends here: no graph is built or exported' },
-    { text: 'On the frontend, the delegation log is a reactive render of the', caption: 'No frontend code follows - nothing for Vue' },
-    { text: 'Give every delegation a stable', caption: 'Says merge by id, but the published reducer appends blindly' },
+    { text: 'On the frontend, the delegation log is a reactive render of the', caption: 'No Vue frontend code follows; the Code tab frontend is React only' },
   ],
   webmcp: [
     { text: 'useFrontendTool({', caption: 'searchOrders(status) is never defined: the tool call fails silently' },
@@ -357,17 +336,6 @@ export const runFrontendToolsAction: PageActionHandler = async (page, config, _r
   if (!changed) ctx.fail('filter_incidents never ran (expected to work on the HARNESS route).');
 };
 
-/** Chat Components: the React snippet in Vue renders nothing (ReferenceError). */
-export const runChatComponentsAction: PageActionHandler = async (page, config, _root, ctx) => {
-  try {
-    await sleep(3000);
-    const text = (await page.evaluate(() => document.getElementById('app')?.innerText ?? '')).trim();
-    if (!text) ctx.fail('Blank page: useConfigureSuggestions is not defined (FINDINGS.md #5).');
-  } finally {
-    await writeFinding(page, config);
-  }
-};
-
 /** Sub-Agents: nothing to run; show the placeholder, then the doc. */
 export const runSubagentsAction: PageActionHandler = async (page, config, _root, ctx) => {
   try {
@@ -376,7 +344,7 @@ export const runSubagentsAction: PageActionHandler = async (page, config, _root,
     const vp = page.viewportSize() ?? { width: 1280, height: 720 };
     await humanGlide(page, vp.width * 0.5, vp.height * 0.45, 25);
     await sleep(3500);
-    ctx.fail('No graph and no Vue code published: page cannot be implemented (FINDINGS.md #7).');
+    ctx.fail('No Vue frontend code published (Code tab is React only): page cannot be implemented in Vue (FINDINGS.md #7).');
   } finally {
     await writeFinding(page, config);
   }

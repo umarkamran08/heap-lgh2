@@ -8,7 +8,6 @@ import { type Page } from 'playwright';
 
 import { waitForPageReady } from './page-ready';
 import {
-  runChatComponentsAction,
   runFrontendToolsAction,
   runQuickstartAction,
   runSubagentsAction,
@@ -19,7 +18,6 @@ import {
 export const ACTION_MAP: Record<string, PageActionHandler> = {
   quickstart: runQuickstartAction,
   'frontend-tools': runFrontendToolsAction,
-  'agentic-chat-ui': runChatComponentsAction,
   subagents: runSubagentsAction,
   webmcp: runWebMcpAction,
 };
@@ -29,7 +27,6 @@ export const ACTION_MAP: Record<string, PageActionHandler> = {
  * burn the full 30 s readiness wait on camera. Routes are pre-warmed, so a few seconds is enough.
  */
 const READY_TIMEOUT_MS: Record<string, number> = {
-  'agentic-chat-ui': 6000,
   subagents: 6000,
 };
 

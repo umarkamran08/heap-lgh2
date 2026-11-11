@@ -3,7 +3,7 @@
 #   8152 own LangGraph JS API server (agent/, `langgraphjs dev`; doc default 8123, `--port` override).
 #        Binds IPv6 ::1 only, so clients must use "localhost", not 127.0.0.1.
 #   8150 doc runtime server.ts (BuiltInAgent; doc: 8200, server.ts honours PORT)
-#   8151 server.langgraph.ts (LangGraphAgent -> sample_agent on :8152, FINDINGS.md #1)
+#   8151 server.langgraph.ts (LangGraphAgent -> sample_agent on :8152, harness check; old #1 removed 2026-11-11)
 #   8153 server.langgraph.ts with GRAPH_ID=frontend_tools_harness (route /frontend-tools-lgtools)
 #   5150 Vite (doc: 5173)
 # Override the agent URL with LANGGRAPH_DEPLOYMENT_URL. Keys: agent/.env and my-copilot-app/.env (see .env.example).

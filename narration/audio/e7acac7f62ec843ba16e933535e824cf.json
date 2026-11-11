@@ -1,0 +1,9 @@
+{
+ "text": "Moving on to the demo. So uh, the chat here only runs because I pulled the Vue steps from outside the live page. The live Vue quickstart page shows no Vue steps at all, just the landing page with Next.js code.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 14.721,
+ "file": "e7acac7f62ec843ba16e933535e824cf.mp3",
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "at": "demo"
+}
