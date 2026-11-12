@@ -155,5 +155,6 @@
     "by": null
    }
   }
- ]
+ ],
+ "quickstartBlocked": "the Vue quickstart is the LangGraph landing page with only Next.js code; there are no Vue steps, so a reader has no working Vue app to build on"
 }
