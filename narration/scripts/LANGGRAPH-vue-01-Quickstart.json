@@ -4,31 +4,35 @@
  "segments": [
   {
    "at": "doc",
-   "text": "Ok so, this is the quickstart page in the CopilotKit docs, for Vue with LangGraph TypeScript. And umm, I have implemented this page in my project."
-  },
-  {
-   "at": "ide",
-   "text": "This is my project, with the versions file and the Vue code I could find for this quickstart. Umm, only the ports are changed."
-  },
-  {
-   "at": "demo",
-   "text": "Moving on to the demo. So uh, the chat here only runs because I pulled the Vue steps from outside the live page. The live Vue quickstart page shows no Vue steps at all, just the landing page with Next.js code."
+   "text": "Ok so this is the quickstart page for Vue with LangGraph TypeScript, and I'm reporting a problem on this page."
   },
   {
    "at": "evidence#1",
-   "text": "So look at this. The Vue quickstart link shows this landing page, and it even says, running together in the React frontend."
+   "text": "So this is the problem, the Vue quickstart link shows this landing page, and it even says, running together in the React frontend."
   },
   {
    "at": "evidence#2",
-   "text": "And the code it shows is a Next.js route handler, export const post equals handler. That's not Vue at all."
+   "text": "And the code it shows is a Next.js route handler, umm, that's not Vue at all."
   },
   {
-   "at": "notepad",
-   "text": "So basically, the Vue quickstart link lands on the LangGraph landing page, and the only code there is a Next.js route."
+   "at": "ide",
+   "text": "This is my project, I've implemented the exact code from the doc."
   },
   {
    "at": "+",
-   "text": "There's no Vue install, no server file, and the demo on it is a four oh four. So umm, a Vue developer has nothing to follow. So kindly look into it."
+   "text": "This part wasn't on the page, the whole Vue app and the server for the agent, so I had to write it myself."
+  },
+  {
+   "at": "demo",
+   "text": "Moving on to the demo. The chat only runs because of my own wiring, the live page gives you no Vue steps at all."
+  },
+  {
+   "at": "notepad",
+   "text": "So basically, the Vue quickstart link lands on the LangGraph landing page, and the only code there is a Next.js route, so there's nothing to follow."
+  },
+  {
+   "at": "+",
+   "text": "So umm, this one needs fixing, please look into it."
   }
  ]
 }

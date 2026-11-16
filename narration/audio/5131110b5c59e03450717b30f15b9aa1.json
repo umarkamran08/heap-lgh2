@@ -1,0 +1,9 @@
+{
+ "text": "So basically, the Vue quickstart link lands on the LangGraph landing page, and the only code there is a Next.js route, so there's nothing to follow.",
+ "model": "s2.1-pro-free",
+ "refSha256": "2c9d0ecf4608feacc07c88e869cd4dec601481306a939b7be92fc1bff521a727",
+ "duration": 11.61,
+ "file": "5131110b5c59e03450717b30f15b9aa1.mp3",
+ "clip": "LANGGRAPH-vue-01-Quickstart",
+ "at": "notepad"
+}
