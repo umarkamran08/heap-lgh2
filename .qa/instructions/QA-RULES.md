@@ -13,7 +13,7 @@ The harness exists to show doc defects. Any fix that hides one defeats the purpo
 ## 2. HARNESS changes (the only allowed edits)
 
 - Allowed only when needed to reach a page at all: ports, agent registration, missing helper files the doc never shows.
-- Mark every such line or file with a `HARNESS` comment saying what was changed and why.
+- Mark every such line or file with a comment saying what was changed and why. **Tags (owner, 2026-11-25):** `ADDED:` for code the doc never gives that the page needs to run at all (a missing helper, file, agent or stand-in: the recorder highlights it and the narration says it wasn't on the page), `CHANGED:` for wiring (agent ids, ports, URLs, config: never highlighted, never voiced). Comment forms `// ADDED:`, `# ADDED:`, `/* ADDED:`, `{/* ADDED:`, `<!-- ADDED:` (same for `CHANGED:`). Plain `HARNESS` is the legacy tag: still valid, but it is neither highlighted nor counted as added code.
 - A harness workaround that makes a broken page work is evidence, not a fix: keep the verbatim version too, and the finding still stands.
 
 ## 3. Ambiguity is a defect
@@ -31,6 +31,8 @@ Missing steps, undefined identifiers, unstated prerequisites, wrong-framework co
 | Antigravity-react | 3040 | (Next route) | 8040 quickstart · 8041 interrupt · 8042 shared state · 8043 sub-agents · 8044 tool rendering · 8045 state rendering |
 | Antigravity-vue | 5140 (Vite) | 8140 | 8141 own backend (`backend/`, quickstart agent) |
 | OpenAIAgents-Vue | 5130 (Vite) | 8130 (`server.openai.ts`) | 8131 quickstart agent · 8132–8139 page agents (own `backend/`) |
+| OpenAIAgents-React | 3090 | (Next route) | 8091 quickstart · 8092–8094 page agents (own `backend/`) |
+| Antigravity-angular | 4280 | 8280 (`server.ts`) | 8281 agent server · 8282–8284 page agents · 8285 Gemini pool (own `backend/`) |
 | GoogleADK-vue | 5120 (Vite) | 8120 | 8121 quickstart agent · 8122 page agents (own `backend/`) · 8129 Gemini pool |
 
 Each Vue repo runs its own backend; none depends on a React repo's servers at runtime.
@@ -89,12 +91,13 @@ Every explained error costs the owner work (explaining it, keeping it known ever
 
 ## 8b. Quickstart blocks the whole framework (owner, 2026-11-12)
 
-When a framework's quickstart is a **complete block** (level 1: no usable setup for that frontend, e.g. the Vue quickstart is the React landing page with no Vue steps), a reader can't get a running app, so **every other page of that framework is blocked**:
+When a framework's quickstart is a **complete block** (level 1: no usable setup for that frontend, e.g. the Vue quickstart is the React landing page with no Vue steps):
 
-- Set `"quickstartBlocked": "<one line: why the quickstart gives no working setup>"` at the top level of the repo's `assignment.json`. The report builder then shows every guide row as ❌ `Blocked: …`, followed by `Tested anyway on a setup built by hand: the page works / also fails on its own` and the page's own clip and notes.
+- Set `"quickstartBlocked": "<one line: why the quickstart gives no working setup>"` at the top level of the repo's `assignment.json`.
+- **Report the block once, on the quickstart row only (owner, 2026-11-18).** Guide rows are no longer marked ❌ `Blocked: …` / `Tested anyway on a setup built by hand…`: each page shows its own status, clip and notes, since a reader with an existing setup (or QA with a hand-built one) can still use it.
 - Keep testing and recording each page on the harness-built setup (marked HARNESS): its own result stays in `status`, and its own findings stay in `FINDINGS.md`, so nothing is lost once the quickstart is fixed.
 - Not for minor quickstart issues (level 3, e.g. a missing `.env` load): those leave the other pages alone.
-- Applies today to: Antigravity Vue, Google ADK Vue, AG2 Angular.
+- Applies today to: Antigravity Vue, Antigravity Angular, Google ADK Vue, AG2 Angular.
 
 ## 9. Scope: reachable pages only
 
@@ -107,10 +110,18 @@ We test as the human reviewer the company asked for: we were given the docs link
 | `none` | Exists at a real URL, but nothing in the docs links to it: found only by guessing URLs, the `.md` export, `llms.txt`, a sitemap or automated crawling | **No.** Don't record, don't report, don't log findings for it. |
 
 - **Out of scope by the owner's decision (2026-11-08), even when in the sidebar:** Intelligence pages (`intelligence/*`), Backend pages (`backend/*`) and Deploy pages (`deploy/*`, `deploy-*`). Don't add them to `assignment.json`, don't record, don't report.
+- **Backend = the sidebar's Backend section, not just the URL (owner, 2026-11-23).** Any page under the **Backend** heading of the live docs sidebar (`doc-snapshot/sidebar-order.json`) is out of scope, even when its URL doesn't start with `backend/` (e.g. Inspector, VS Code Extension, Authentication). Mark it `excluded` in `assignment.json`: no CI recording, no report row, no findings. `build.py` also skips any row whose sidebar group starts with Backend.
 - Doc changes and new package versions: [DRIFT.md](DRIFT.md). CI holds pages whose doc changed and installs what a new reader gets today.
 - Automated fetching (drift check, `.md` export) is an internal tool only. A page it discovers counts only once it is in the sidebar or linked from a reachable page's content.
 - CI records only `sidebar` + `in-content` pages that are not `excluded`, in parallel shards: 5 by default, 15 for LangGraph React (public repos: Actions minutes are free, up to 20 jobs at once). Shards are balanced by each page's recording time from the previous run (`page-durations.json`, kept in the Actions cache).
 - Check by hand: new pages with no route or recorder entry, removed pages whose stale route still records a green clip, legacy code left beside new code, silent failures, React vs Vue/Angular divergence.
+
+## 9a. Threads pages need a valid Intelligence key (owner, 2026-11-20)
+
+- Pages that use threads (threads drawer, headless threads, thread lists, anything the doc says is served by CopilotKit Intelligence) must run with a **valid** `CPK_INTELLIGENCE_API_KEY` (from `4-private/.env` locally, a GitHub secret in CI, set with `4-private/set-secrets.py`). Wire it in as the doc says; if the doc doesn't say where, add it as a `HARNESS` line.
+- A missing, empty or invalid key is **harness trouble, never a finding**: don't mark the page ❌ or ⚠️, don't write a finding, don't film or narrate it as a failure. Keep the page's previous status, note `blocked: no Intelligence key` in the run summary, and tell the owner.
+- Before calling a threads page failing, check the key was set and accepted (no 401/403 on the Intelligence requests in `result.json` / events). Only a failure with a valid key counts.
+- The key's value is a secret (§10): never print, log or commit it.
 
 ## 10. Secrets
 

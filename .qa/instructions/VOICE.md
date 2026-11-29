@@ -20,7 +20,7 @@ Applies to every clip that reports a broken doc page: level 1 (blocker, full scr
 
 ## 3. Video
 
-- **No cuts.** The video stays exactly as recorded; the narration fits the real timing.
+- **Cuts only to remove a contradiction (owner, 2026-11-20).** Normally the video stays as recorded and the narration fits the real timing. When a clip's error differs from its note/narration, it may be trimmed or cut so the clip and the voice report the same, real error, only if it stays natural (few cuts) and the demo still shows the real error. Otherwise refilm ([WORKFLOW.md](WORKFLOW.md) A8).
 - **Silences are fine** (owner, 2026-11-08): no need to fill agent waits with talk. During a silence the room tone keeps playing, so it never sounds dead.
 - **No click or typing sounds** (owner, 2026-11-09): voice + room tone only (`narrate.py mix` adds clicks only with `--foley`).
 - **Background:** constant room tone (low fan hum + faint hiss), **steady at one fixed level for the whole clip** (no fades or ducking), slightly audible: ~20–24 dB below the voice. Gaps never sound digital.
@@ -30,9 +30,9 @@ Applies to every clip that reports a broken doc page: level 1 (blocker, full scr
 - Each script line is attached to a timeline mark label: `label` (first occurrence) or `label#n` (nth occurrence, 1-based), e.g. `doc`, `ide`, `demo`, `evidence#2`, `notepad`. Labels: [AUTORECORDER.md](AUTORECORDER.md) section 4. A second line in the same segment uses `at: "+"` (starts right after the previous line), never an invented label like `demo2`.
 - A line's slot runs from its mark to the next mark. Each line is generated separately and placed at the start of its slot.
 - `evidence` sits inside the `doc` segment, so the `doc` line's slot ends at the first `evidence` mark, not at `ide`. A `+` line shares its slot with the line before it.
-- **A line must fit its slot: never overlap the next segment.** If it would, shorten it.
+- The recorder waits for each line to finish before the next segment starts, so a line can't overlap it (owner, 2026-11-18). Still keep lines short: a long line only makes the clip wait.
 - Gaps between lines are allowed (the fit check reports them but never flags them).
-- Size each line at **~2.5 words/second** of slot length.
+- Size each line at **~2.5 words/second** of slot length (style, not a hard limit).
 
 Finding clip, which line goes where (full ❌/⚠️ clip; level 2 in §5a):
 
@@ -41,7 +41,8 @@ Finding clip, which line goes where (full ❌/⚠️ clip; level 2 in §5a):
 | `doc` | opening line: page, framework, "reporting a problem" | 1 |
 | `evidence` | "This is the problem: …" (full clips only) | 1 |
 | `ide` | "This is my project…" | 3 |
-| `ide` `+` | "This part wasn't on the page…" (only when code was added) | 3 |
+| `added` / `added#n` | "This part wasn't on the page…", one per added block (owner, 2026-11-25) | 3 |
+| `ide` `+` | legacy form of the added-code line (clips without `ADDED:` tags) | 3 |
 | `demo` | "Moving on to the demo…" | 4 |
 | `notepad` | three-part recap (full clips only) | 5 |
 | `+` | polite ending, after the last line | 6 |
@@ -55,7 +56,7 @@ Finding clip, which line goes where (full ❌/⚠️ clip; level 2 in §5a):
 2. **No timing-specific lines.** The voice can't be synced to an exact click or moment, so never say "let me click it", "now I'm typing", "there it is". Say it generically, as a result:
    - ✗ "let me click it… and yeah, there's the card"
    - ✓ "after clicking the button, the card said deployment finished"
-3. **IDE part (`ide`):** "This is my project, I've implemented the exact code from the doc." If the tester added code the page didn't show (HARNESS, drag-selected via `addedText`), `ide +` follows: "This part wasn't on the page, I had to add it myself", then what it is (e.g. "the ADK agent"). Nothing added → only the first line. **Never say a version number** anywhere in the narration (owner, 2026-11-09): versions change often and every mention would need new audio. The versions file on screen shows them.
+3. **IDE part (`ide`):** "This is my project, I've implemented the exact code from the doc." If the tester had to add code to make the page run at all (HARNESS, drag-selected via `addedText`), `ide +` follows. Wiring changes (agent ids, runtime URLs, ports) get no `ide +` line (owner, 2026-11-20): "This part wasn't on the page, I had to add it myself", then what it is (e.g. "the ADK agent"). Nothing added → only the first line. **Since 2026-11-25 (owner)** the added-code line attaches to the block's own mark, `added` (first block), `added#2` (second) ..., one line per `ADDED:` block, so the voice plays while that block is selected (the recorder holds the selection until the line ends). `ide +` for added code is legacy: it plays at a fixed time after the `ide` line, not on the highlight. A line whose mark is missing in the take is dropped from the mix (`<clip>.fit.json`: `dropped: no mark`), never played over another segment. **Never say a version number** anywhere in the narration (owner, 2026-11-09): versions change often and every mention would need new audio. The versions file on screen shows them.
 4. **Demo (`demo`):** "Moving on to the demo." Then, as results (rule 2): ❌ "It should <expected>, but <what happened>." ⚠️ "The main part works, <it does X>, but <small defect>."
 5. **Notepad (`notepad`, full ❌/⚠️ clips):** the note has three parts in this order: what the doc says should happen → what happened instead → why it broke / what's missing. The voice recaps those in plain words while Notepad stays open (the recorder holds Notepad until these lines end). Same content as the note, not word-for-word.
 6. **Ending:** always a short, polite ask to fix it, but **vary the wording between clips**. Never reuse the same ending in two clips of one batch. It is the last line of the clip (the `notepad` `+` line on full clips, the `demo` `+` line on level-2 clips). Pool:
@@ -75,7 +76,7 @@ Finding clip, which line goes where (full ❌/⚠️ clip; level 2 in §5a):
 
 The clip is doc → IDE → demo and ends there: no evidence highlight, no Notepad. Three to four lines:
 1. `doc`: the page + framework, "and I'm reporting a problem on this page" (rule 1; ⚠️ pages use the small-issue line). No evidence line.
-2. `ide`: "This is my project, I've implemented the exact code from the doc." `ide +` with the added-code line when the clip shows added code (rule 3).
+2. `ide`: "This is my project, I've implemented the exact code from the doc." Then the added-code line on `added` (`added#n` per block; legacy `ide +`) when the clip shows added code (rule 3).
 3. `demo`: "Moving on to the demo", then what went wrong, as a result (rule 4), in one or two sentences. Same problem as the report row.
 4. `+` after the demo line: a varied polite ending (rule 6).
 
@@ -90,7 +91,7 @@ Problem: the section has agent code for other frameworks only, no Google ADK age
 | `doc` | Ok so this is the Components page for Google ADK, and I'm reporting a problem on this page. |
 | `evidence` | So this is the problem, umm, the page only has agent code for other frameworks, there's no Google ADK agent anywhere in this section. |
 | `ide` | This is my project, and this frontend code is straight from the doc. |
-| `ide +` | This part, the ADK agent, wasn't given on the page, so I added it myself. |
+| `added` | This part, the ADK agent, wasn't given on the page, so I added it myself. |
 | `demo` | Moving on to the demo. I asked the agent for a component, it should have shown one in the chat, but nothing shows up, just a plain text reply. |
 | `notepad` | So basically, the page needs an ADK agent but never gives you one, so nothing renders. So yeah, kindly add the ADK code here. |
 

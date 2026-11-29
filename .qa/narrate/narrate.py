@@ -26,6 +26,7 @@ LEAD = 0.6                # a line starts this long after its mark (a person rea
 MAX_OVERLAP = 0.3         # fit fails above this
 MAX_GAP = float("inf")    # silences are fine (owner, 2026-11-08): gaps are reported, never flagged
 REWRITABLE = ("overlap", "gap")
+OVERLAP_NOTE = "overlap (recorder wait failed)"
 FISH_URL = "https://api.fish.audio/v1/tts"
 
 
@@ -179,17 +180,25 @@ def load_timeline(p):
 
 FOLLOW_GAP = 0.35  # seconds of breath between a '+' line and the line before it
 
-def line_starts(segs, marks, durs):
+def line_starts(segs, marks, durs, drop_missing=False):
     """Slot start per line. 'at': '+' = the line follows the previous one in the same segment
-    (starts FOLLOW_GAP after the previous line's voice ends); anything else is a mark (see resolve)."""
+    (starts FOLLOW_GAP after the previous line's voice ends); anything else is a mark (see resolve).
+    drop_missing (owner, 2026-11-25): a line whose mark is not in this take (e.g. `added#2` when the
+    take selected one added block) gets None instead of an error, and so do the '+' lines chained to
+    it: it is dropped, never played over another segment."""
     out = []
     for i, s in enumerate(segs):
         if s["at"] == "+":
             if not out:
                 raise KeyError("first line can't be '+' (it has no previous line)")
-            out.append(out[-1] + durs[i - 1] + FOLLOW_GAP)
+            out.append(None if out[-1] is None else out[-1] + durs[i - 1] + FOLLOW_GAP)
         else:
-            out.append(resolve(marks, s["at"]))
+            try:
+                out.append(resolve(marks, s["at"]))
+            except KeyError:
+                if not drop_missing:
+                    raise
+                out.append(None)
     return out
 
 def resolve(marks, key):
@@ -292,11 +301,16 @@ def compute_fit(script_p, timeline_p, audio_dir, clip_p=None, max_overlap=MAX_OV
             durs.append(probe_dur(path)); hows.append("legacy" if src == "legacy" else "audio")
         else:
             durs.append(words(seg["text"]) / WPS); hows.append("estimate")
-    starts = line_starts(segs, marks, durs)
+    starts = line_starts(segs, marks, durs, drop_missing=True)
     rows = []
     for i, (seg, t) in enumerate(zip(segs, starts)):
         d, how = durs[i], hows[i]
-        end = starts[i + 1] if i + 1 < len(starts) else total
+        if t is None:  # mark not in this take: the mix leaves the line out (owner, 2026-11-25)
+            rows.append({"i": i, "at": seg["at"], "slotStart": None, "slotEnd": None, "slot": None, "duration": round(d, 2),
+                         "durationSource": how, "words": words(seg["text"]), "targetWords": None,
+                         "overlap": 0.0, "gap": 0.0, "flag": None, "dropped": "no mark"})
+            continue
+        end = next((x for x in starts[i + 1:] if x is not None), total)
         if end is None:  # unknown clip length: assume the last line just fits
             end, how = t + LEAD + d, how + "+noend"
         voice_end = t + LEAD + d
@@ -308,8 +322,11 @@ def compute_fit(script_p, timeline_p, audio_dir, clip_p=None, max_overlap=MAX_OV
                      "overlap": round(overlap, 2), "gap": round(gap, 2),
                      "flag": ("past-end" if total is not None and t >= total else
                               "overlap" if overlap > max_overlap else ("gap" if gap > max_gap else None))})
+        if rows[-1]["flag"] == "overlap":  # the recorder waits for each line, so an overlap means that wait failed
+            rows[-1]["note"] = OVERLAP_NOTE
     ok = not any(r["flag"] for r in rows)
-    return {"clip": clip, "script": os.path.abspath(script_p), "timeline": os.path.abspath(timeline_p),
+    dropped = [r["at"] for r in rows if r.get("dropped")]
+    return {"clip": clip, **({"dropped": dropped} if dropped else {}), "script": os.path.abspath(script_p), "timeline": os.path.abspath(timeline_p),
             "clipDuration": total, "clipDurationSource": total_src if total is not None else None,
             "lead": LEAD, "wps": WPS, "maxOverlap": max_overlap, "maxGap": max_gap, "ok": ok, "lines": rows}
 
@@ -317,9 +334,12 @@ def print_fit(fit):
     print(f"\n{fit['clip']}  (clip {fit['clipDuration'] or '?'}s, ok={fit['ok']})")
     print(f"  {'#':>2} {'at':<16} {'slot':>13} {'len':>6} {'tts':>6} {'src':<9} {'over':>5} {'gap':>5}")
     for r in fit["lines"]:
+        if r.get("dropped"):
+            print(f"  {r['i']:>2} {r['at']:<16} {'-':>13} {'':>6} {r['duration']:6.1f} {r['durationSource']:<9}  <-- DROPPED: {r['dropped'].upper()}")
+            continue
         print(f"  {r['i']:>2} {r['at']:<16} {r['slotStart']:6.1f}-{r['slotEnd']:<6.1f} {r['slot']:6.1f} "
               f"{r['duration']:6.1f} {r['durationSource']:<9} {r['overlap']:5.1f} {r['gap']:5.1f}"
-              f"{'  <-- ' + r['flag'].upper() if r['flag'] else ''}")
+              f"{'  <-- ' + (r.get('note') or r['flag']).upper() if r['flag'] else ''}")
 
 def cmd_fit(a):
     fit = compute_fit(a.script, a.timeline, a.audio_dir, a.clip, a.max_overlap, a.max_gap)
@@ -332,8 +352,15 @@ def cmd_fit(a):
 
 # ---------------------------------------------------------------- tts
 
+def set_page(script_p, script, page):
+    """Write a top-level "page" (page id in assignment.json) into the script when given."""
+    if page and script.get("page") != page:
+        script["page"] = page
+        save_json(script_p, script)
+
 def cmd_tts(a):
     script = load_json(a.script)
+    set_page(a.script, script, getattr(a, "page", None))
     if not ref_sha():
         sys.exit("error: reference voice missing (VOICE_REF_WAV) - needed for cache keys")
     wav, txt = ref_paths()
@@ -446,14 +473,27 @@ def cmd_mix(a):
     script = load_json(a.script)
     _, marks = load_timeline(a.timeline)
     total = probe_dur(a.clip)
+    # Which lines have their mark in this take (durations don't matter for that); the others are dropped.
+    present = line_starts(script["segments"], marks, [0.0] * len(script["segments"]), drop_missing=True)
     paths = []
-    for seg in script["segments"]:
+    for seg, t in zip(script["segments"], present):
+        if t is None:
+            paths.append(None)
+            continue
         p, _ = cached_audio(seg["text"], a.audio_dir, {"clip": script.get("clip"), "at": seg["at"]})
         if not p:
             sys.exit(f"error: no audio for line '{seg['at']}' - run `tts` first")
         paths.append(p)
-    starts = line_starts(script["segments"], marks, [probe_dur(p) for p in paths])
-    placed = [(p, t + LEAD) for p, t in zip(paths, starts)]
+    starts = line_starts(script["segments"], marks, [probe_dur(p) if p else 0.0 for p in paths], drop_missing=True)
+    # Lines whose mark is not in this take are left out (fit reports them as dropped: no mark).
+    keep = [k for k, t in enumerate(starts) if t is not None]
+    for k, t in enumerate(starts):
+        if t is None:
+            print(f"  dropped line '{script['segments'][k]['at']}': no mark in this take", file=sys.stderr)
+    if not keep:
+        sys.exit("error: no narration line has its mark in this take")
+    texts = [script["segments"][k]["text"] for k in keep]
+    placed = [(paths[k], starts[k] + LEAD) for k in keep]
     inputs, filters = [], []
     natural = getattr(a, "natural", False)
     for k, (audio, start) in enumerate(placed):
@@ -463,7 +503,7 @@ def cmd_mix(a):
         # person who doesn't speak every sentence at the same pace.
         tempo = ""
         if natural:
-            h = int(hashlib.sha256(script["segments"][k]["text"].encode("utf8")).hexdigest()[:8], 16)
+            h = int(hashlib.sha256(texts[k].encode("utf8")).hexdigest()[:8], 16)
             tempo = f",atempo={0.97 + (h % 61) / 1000:.3f}"
         filters.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=mono{tempo},adelay={ms}|{ms}[v{k}]")
     n = len(placed)
@@ -471,6 +511,10 @@ def cmd_mix(a):
     filters.append(f"anoisesrc=color=brown:amplitude=0.07:duration={total:.2f}:sample_rate=48000:seed=7,"
                    f"highpass=f=60,lowpass=f=1000,volume=0.9[fan]")
     filters.append(f"sine=frequency=110:duration={total:.2f}:sample_rate=48000,volume=0.012[hum]")
+    # Mic floor (owner, 2026-11-23): an always-on headset-mic hiss across the whole clip, so the mic
+    # sounds open the entire time, not only under the voice lines. ~15 dB under the voice, steady.
+    filters.append(f"anoisesrc=color=pink:amplitude=0.16:duration={total:.2f}:sample_rate=48000:seed=3,"
+                   f"highpass=f=150,lowpass=f=6000[hiss]")
     filters.append("".join(f"[v{k}]" for k in range(n)) + f"amix=inputs={n}:normalize=0[voice]")
     # --natural: put the voice in the same room as the room tone: headset/laptop-mic band
     # (cut lows and the airy top), a little presence, light compression, a small-room echo.
@@ -488,10 +532,10 @@ def cmd_mix(a):
         make_foley(ev, total, foley_wav)
         extra = ["-i", foley_wav]
         filters.append(f"[{n + 1}:a]aformat=sample_rates=48000:channel_layouts=mono,volume=0.8[fx]")
-        filters.append("[vn][fan][hum][fx]amix=inputs=4:normalize=0,aresample=48000,"
+        filters.append("[vn][fan][hum][hiss][fx]amix=inputs=5:normalize=0,aresample=48000,"
                        "aformat=sample_rates=48000:channel_layouts=stereo[aout]")
     else:
-        filters.append("[vn][fan][hum]amix=inputs=3:normalize=0,aresample=48000,"
+        filters.append("[vn][fan][hum][hiss]amix=inputs=4:normalize=0,aresample=48000,"
                        "aformat=sample_rates=48000:channel_layouts=stereo[aout]")
     cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-i", a.clip, *extra, "-filter_complex", ";".join(filters),
            "-map", f"{n}:v", "-map", "[aout]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
@@ -571,8 +615,10 @@ stated as results, never "now I'm clicking". NEVER invent actions, checks, error
 Don't touch other lines. Reply with ONLY a JSON object, no prose:
 {{"lines": [{{"i": <index>, "text": "<new line>"}}]}}"""
 
-def rewrite_once(script_p, fit, out_p, model, in_place=False):
+def rewrite_once(script_p, fit, out_p, model, in_place=False, page=None):
     script = load_json(script_p)
+    if page:
+        script["page"] = page  # existing "page" is kept as loaded otherwise
     if not any(r["flag"] in REWRITABLE for r in fit["lines"]):
         print("rewrite: nothing to rewrite (past-end marks need a new timeline, not new text)"); return script_p, False
     rows = {r["i"]: r for r in fit["lines"] if r["flag"] in REWRITABLE}
@@ -625,7 +671,7 @@ def default_rewrite_out(script_p):
 def cmd_rewrite(a):
     fit = load_json(a.fit)
     out = a.out or default_rewrite_out(a.script)
-    _, changed = rewrite_once(a.script, fit, out, a.model, a.in_place)
+    _, changed = rewrite_once(a.script, fit, out, a.model, a.in_place, a.page)
     return 0 if changed or not any(r["flag"] in REWRITABLE for r in fit["lines"]) else 1
 
 
@@ -641,7 +687,7 @@ def cmd_all(a):
         if fit["ok"] or rnd == 2 or a.no_rewrite:
             break
         print(f"\n== rewrite round {rnd + 1} ==")
-        script_p, changed = rewrite_once(script_p, fit, work, a.model, in_place=(script_p == work))
+        script_p, changed = rewrite_once(script_p, fit, work, a.model, in_place=(script_p == work), page=a.page)
         if not changed:
             break
     a.script = script_p
@@ -653,6 +699,41 @@ def cmd_all(a):
     if not fit["ok"]:
         print("warning: final fit still has flagged lines (see " + fit_p + ")", file=sys.stderr)
         return 1 if a.strict else 0
+    return 0
+
+
+# ---------------------------------------------------------------- tag-pages
+
+def cmd_tag_pages(a):
+    """Add "page" to each narration/scripts/*.json that lacks it, from assignment.json links."""
+    root = a.repo
+    pages = load_json(os.path.join(root, "assignment.json")).get("pages", [])
+    by_clip = {}
+    for pg in pages:
+        for l in pg.get("links") or []:
+            for v in (l.get("clip"), l.get("narration")):
+                if v:
+                    key = os.path.splitext(os.path.basename(str(v)))[0]
+                    by_clip.setdefault(key, pg.get("id"))
+    sdir = os.path.join(root, "narration", "scripts")
+    tagged = had = 0; untagged = []
+    for fn in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+        if not fn.endswith(".json") or fn.endswith(".fit.json"):
+            continue
+        sp = os.path.join(sdir, fn); s = load_json(sp)
+        if not isinstance(s, dict) or "segments" not in s:
+            continue
+        if s.get("page"):
+            had += 1; continue
+        clip = s.get("clip") or os.path.splitext(fn)[0]
+        pid = by_clip.get(clip) or by_clip.get(os.path.splitext(fn)[0])
+        if pid:
+            set_page(sp, s, pid); tagged += 1
+        else:
+            untagged.append(fn)
+    print(f"tag-pages {root}: tagged {tagged}, already {had}, untagged {len(untagged)}")
+    for fn in untagged:
+        print(f"  untagged: {fn}")
     return 0
 
 
@@ -705,7 +786,8 @@ def main(argv=None):
     p = common(sub.add_parser("fit"), True); p.add_argument("script"); p.add_argument("timeline")
     p.add_argument("--out", help="fit json path (default <script dir>/<clip>.fit.json)"); p.set_defaults(fn=cmd_fit)
 
-    p = common(sub.add_parser("tts")); p.add_argument("script"); p.set_defaults(fn=cmd_tts)
+    p = common(sub.add_parser("tts")); p.add_argument("script")
+    p.add_argument("--page", help="page id (assignment.json) to store as the script's \"page\""); p.set_defaults(fn=cmd_tts)
 
     p = common(sub.add_parser("mix")); p.add_argument("script"); p.add_argument("clip")
     p.add_argument("timeline"); p.add_argument("out")
@@ -718,6 +800,7 @@ def main(argv=None):
 
     p = sub.add_parser("rewrite"); p.add_argument("script"); p.add_argument("timeline")
     p.add_argument("--fit", required=True); p.add_argument("--out"); p.add_argument("--in-place", action="store_true")
+    p.add_argument("--page", help="page id to store as the script's \"page\"")
     p.add_argument("--model", default=os.environ.get("NARRATE_LLM_MODEL", "sonnet")); p.set_defaults(fn=cmd_rewrite)
 
     p = common(sub.add_parser("all"), True, clipopt=False); p.add_argument("script"); p.add_argument("clip")
@@ -725,11 +808,15 @@ def main(argv=None):
     p.add_argument("--model", default=os.environ.get("NARRATE_LLM_MODEL", "sonnet"))
     p.add_argument("--out-script", help="where rewritten script goes (default <script>.rewritten.json)")
     p.add_argument("--in-place", action="store_true"); p.add_argument("--no-rewrite", action="store_true")
+    p.add_argument("--page", help="page id to store as the script's \"page\"")
     p.add_argument("--strict", action="store_true", help="exit 1 if the final fit is still flagged")
     p.set_defaults(fn=cmd_all)
 
     p = common(sub.add_parser("import-cache")); p.add_argument("scripts", nargs="+")
     p.add_argument("--from", dest="src", required=True); p.set_defaults(fn=cmd_import)
+
+    p = sub.add_parser("tag-pages"); p.add_argument("repo", help="repo root with assignment.json")
+    p.set_defaults(fn=cmd_tag_pages)
 
     p = sub.add_parser("voice-id"); p.add_argument("--write", metavar="narration/voice.json")
     p.set_defaults(fn=cmd_voice_id)

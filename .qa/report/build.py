@@ -70,46 +70,88 @@ def status_cell(a, p):
     if links and links[0].get('clip') is None and not links[0].get('loom'):
         warnings.append(f"{a['repo']}: {p['id']}: clip not recorded yet")
         links = []
-    # status style: the link text is always the status label (emoji + word), never a per-clip text
-    first = [f'<a href="{href(l)}">{esc(head)}</a>' for l in links] or [esc(head)]
+    # status style: the link text is the status label (emoji + word). Owner 2026-11-23: on ✅ rows the
+    # tick already says "working", so the link text is the page name (or the clip's own text) instead.
+    if st == '✅':
+        lab = lambda l: f"{st} {l.get('text') or p['label']}"
+        first = [f'<a href="{href(l)}">{esc(lab(l))}</a>' for l in links] or [esc(st)]
+    else:
+        first = [f'<a href="{href(l)}">{esc(head)}</a>' for l in links] or [esc(head)]
     notes = [f'<span style="font-size:9pt">{esc(n)}</span>' for n in p.get('notes', [])]
     return '<br>'.join(first + notes)
 
 
 def cell(a, p):
-    if a.get('quickstartBlocked') and p.get('kind', 'guide') == 'guide' and p.get('notTested'):
-        # QA-RULES 8b: a page never built because the quickstart blocks the framework
-        return '<br>'.join(['❌', esc('Blocked: ' + a['quickstartBlocked']), esc('Not tested: nothing to build on until the quickstart works.')])
-    c = (team_cell if a['report']['style'] == 'team' else status_cell)(a, p)
-    # Owner rule (2026-11-12, QA-RULES 8b): when the framework's quickstart is a complete block (level 1, no
-    # usable setup), every other page is blocked for a reader: the row is ❌ "Blocked", and what the page did
-    # on a hand-built setup follows as secondary info. assignment.json top level: "quickstartBlocked": "<reason>".
-    qb = a.get('quickstartBlocked')
-    if qb and FRESH_ONLY and p.get('kind', 'guide') == 'guide' and p['status'] in ('✅', '⚠️', '❌'):
-        # --fresh-only (owner, 2026-11-16): a blocked page not filmed on the report date shows no old clip and no
-        # old "tested anyway" result, only that it is blocked and was not retested.
-        if not any(isinstance(l, dict) and l.get('filmed') == FRESH_ONLY for l in p.get('links', [])):
-            return '<br>'.join(['❌', esc('Blocked: ' + qb)])
-    if qb and p.get('kind', 'guide') == 'guide' and p['status'] in ('✅', '⚠️', '❌') and c:
-        tested = {'✅': 'works', '⚠️': 'works with a minor issue', '❌': 'also fails on its own'}[p['status']]
-        if c.startswith(p['status'] + '<br>'):
-            c = c[len(p['status']) + 4:]  # the row's emoji is ❌ now; the link and notes stay
-        elif c.split('<br>')[0] == esc(p['status'] + (' ' + STATUS_WORDS[p['status']] if p['status'] in STATUS_WORDS else '')):
-            c = '<br>'.join(c.split('<br>')[1:])  # status style, no clip: drop the bare 'emoji word' label
-        elif c == p['status']:
-            c = ''  # no clip and no note: only the (replaced) emoji was left
-        c = '<br>'.join(['❌', esc('Blocked: ' + qb),
-                         esc(f'Tested anyway on a setup built by hand: the page {tested}.')] + ([c] if c else []))
-    return c
+    # Owner, 2026-11-18: guide rows are no longer marked "❌ Blocked" when the quickstart is blocked
+    # (old QA-RULES 8b). Each page shows its own result; the quickstart problem is reported once, on the
+    # quickstart row. A page never built (notTested) just says so.
+    if p.get('kind', 'guide') == 'guide' and p.get('notTested'):
+        return '<br>'.join(['–', esc('Not tested: the quickstart gives no setup to build on.')])
+    return (team_cell if a['report']['style'] == 'team' else status_cell)(a, p)
+
 
 
 def label_cell(a, p):
-    text = ('- ' if p.get('child') else '') + p['label']
+    ch = p.get('child')
+    text = ('- ' * ch if isinstance(ch, int) and not isinstance(ch, bool) else ('- ' if ch else '')) + p['label']
     u = page_url(a, p)
     return f'<a href="{html.escape(u)}">{esc(text)}</a>' if u else esc(text)
 
 
 # ------------------------------------------------------------------ tables
+SIDEBARS = {}  # id(assignment) -> parsed doc-snapshot/sidebar.json of that repo
+
+
+def group_row(label, cols):
+    return row([td(f'<b>{esc(label)}</b>').replace('<td ', f'<td colspan="{len(cols)}" ', 1)])
+
+
+def sidebar_rows(a, pages, sb, cols, rc, center):
+    """Rows in docs-sidebar order (doc-snapshot/sidebar-order.json from tools/sidebar_order.mjs):
+    a bold group row for each section heading / folder when it is entered (not repeated when a
+    page comes back up a level, e.g. Frontend-tools after the Threads folder), '- ' prefix for
+    pages inside a folder (group path of 2+). Pages not in the sidebar go last."""
+    root = '/' + sb['root'].strip('/')
+    order, gpath, sbname = {}, {}, {}
+    for i, sp in enumerate(sb['pages']):
+        path = sp['url'].split('?')[0].rstrip('/')
+        doc = path[len(root):].strip('/') if path.startswith(root) else path.strip('/')
+        order.setdefault(doc, i)
+        sbname.setdefault(doc, sp.get('name'))
+        g = sp.get('group') or []
+        g = g if isinstance(g, list) else g.split('>')  # sidebar-order.json: list; sidebar.json: "A > B"
+        gpath.setdefault(doc, [x.strip() for x in g if x and x.strip()])
+    norm = lambda d: (d or '').split('?')[0].strip('/')
+    ranked = sorted(enumerate(pages), key=lambda t: (order.get(norm(t[1].get('docPath')), 10**6), t[0]))
+    out, cur, tail, last = [], [], False, None
+    for _, p in ranked:
+        d = norm(p.get('docPath'))
+        parts = gpath.get(d)
+        if parts and parts[0] == 'Backend':  # owner 2026-11-23: the sidebar's Backend section is out of scope
+            warnings.append(f"{a['repo']}: {p.get('id')} is under the sidebar's Backend section, skipped (mark it excluded)")
+            continue
+        if parts is None:
+            if not tail:
+                warnings.append(f"{a['repo']}: not in the docs sidebar, listed last: " +
+                                ', '.join(q.get('id', '?') for q in pages if norm(q.get('docPath')) not in order))
+                out.append(group_row('Other pages', cols)); tail = True
+            parts = ['Other pages']
+        c = 0
+        while c < min(len(cur), len(parts)) and cur[c] == parts[c]:
+            c += 1
+        if not tail:
+            for n in range(max(c, 0), len(parts)):
+                if n == c and parts[n] == last:
+                    continue  # folder labelled by its own page (e.g. Components and surfaces): that page row heads it
+                out.append(group_row('- ' * max(0, n - 1) + parts[n], cols))  # folders 2+ deep indented like the sidebar
+        cur, last = list(parts), sbname.get(d)
+        q = dict(p, child=0 if tail else max(0, len(parts) - 1))  # one '- ' per folder level below the section
+        vals = [''] * len(cols)
+        vals[0], vals[rc] = label_cell(a, q), cell(a, q)
+        out.append(row(td(v, ';width:30%' if i == 0 else (center if i == rc else '')) for i, v in enumerate(vals)))
+    return out
+
+
 def guides_table(a):
     r, cols = a['report'], a['report']['columns']
     status = r['style'] == 'status'
@@ -117,6 +159,12 @@ def guides_table(a):
     center = ';text-align:center' if status else ''
     out = [f'<table style="{TABLE}">', row(td(f'<b>{esc(c)}</b>', center if status else '') for c in cols)]
     pages = [p for p in a['pages'] if p.get('kind', 'guide') == 'guide' and visible(p)]
+
+    sb = SIDEBARS.get(id(a))
+    if sb:  # owner 2026-11-23: rows follow the live docs sidebar order (doc-snapshot/sidebar-order.json)
+        out += sidebar_rows(a, pages, sb, cols, rc, center)
+        out.append('</table>')
+        return out
 
     def page_rows(group):
         for p in pages:
@@ -127,10 +175,9 @@ def guides_table(a):
 
     page_rows(None)
     for s in a['sections']:
-        if status:
-            out.append(row([td(f'<b>{esc(s["label"])}</b>', ';width:30%')] + [td(f'<b>{esc(c)}</b>', center) for c in s['cells']]))
-        else:
-            out.append(row([td(f'<b>{esc(s["label"])}</b>', ';width:30%')] + [td(esc(c)) for c in s['cells']]))
+        # owner 2026-11-23: grouping rows are one bold label across the whole row; no "Section" /
+        # "Sub section" cells (they made an extra narrow column in the Google Doc). s['cells'] is ignored.
+        out.append(row([td(f'<b>{esc(s["label"])}</b>').replace('<td ', f'<td colspan="{len(cols)}" ', 1)]))
         page_rows(s['label'])
     out.append('</table>')
     return out
@@ -168,6 +215,7 @@ def build(assignments):
     if r0.get('clipsToUpload'):
         body = '\n'.join(h)
         used = sorted(set(re.findall(r'#LOOM-([\w-]+)', body)))
+    if r0.get('clipsToUpload') and used:  # every clip on Loom: no empty "Clips to upload" section
         h += ['<h2>Clips to upload</h2>',
               '<p>Each link above points at #LOOM-&lt;clip&gt;. Replace it with the Loom URL of that clip '
               '(approved clips are in 3-output/&lt;date&gt;/deliver/).</p>',
@@ -187,6 +235,16 @@ def main():
     global FRESH_ONLY
     FRESH_ONLY = args.fresh_only
     assignments = [load(p) for p in args.assignments]
+    for p, a in zip(args.assignments, assignments):
+        snap = os.path.join(os.path.dirname(os.path.abspath(p)), 'doc-snapshot')
+        for name in ('sidebar-order.json', 'sidebar.json'):  # crawled visual order first, drift baseline second
+            if os.path.exists(os.path.join(snap, name)):
+                SIDEBARS[id(a)] = load(os.path.join(snap, name))
+                if name == 'sidebar.json':
+                    warnings.append(f'{p}: no doc-snapshot/sidebar-order.json, using sidebar.json (order/groups may be off)')
+                break
+        else:
+            warnings.append(f'{p}: no doc-snapshot/sidebar-order.json or sidebar.json next to it, rows keep assignment order')
     errs = [e for p, a in zip(args.assignments, assignments) for e in validate(a, p)]
     if errs:
         sys.exit('invalid assignment:\n  ' + '\n  '.join(errs))
